@@ -48,6 +48,7 @@ charging are separate board-level questions.</p>
 <li><a href="#hardware-and-modern-linux-support">Hardware and modern Linux support</a></li>
 <li><a href="#wi-fi-what-is-known-precisely">Wi-Fi: what is known precisely</a></li>
 <li><a href="#where-binary-dependencies-are-involved">Where binary dependencies are involved</a></li>
+<li><a href="#additional-live-hardware-checks">Additional live hardware checks</a></li>
 <li><a href="#is-a-modern-linux-port-worthwhile">Is a modern Linux port worthwhile?</a><ul>
 <li><a href="#assessment-in-december-2026">Assessment in December 2026</a></li>
 <li><a href="#what-a-year-might-buy">What a year might buy</a></li>
@@ -422,6 +423,76 @@ configuration/calibration is a third category. These are not interchangeable.</p
 <p>Presence of an ELF file does not establish that its implementation is
 closed-source. Source availability and redistribution licenses need checking
 independently. Firmware and private recovery material are not hosted here.</p>
+<h2 id="additional-live-hardware-checks">Additional live hardware checks</h2>
+<p>A second stock-Android ADB inventory on December 28, 2026 obtained the following
+<strong>without root or a chroot</strong>. No framebuffer pixels, personal files or wireless
+scan results were captured; no radio toggle, reboot or firmware write was used.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Observed result</th>
+<th>Why it matters</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Framebuffer</td>
+<td>Visible <strong>540x960, 32 bpp</strong>; actual stride <strong>2176 bytes</strong> = 544 pixels</td>
+<td>A direct-rendering application must allow <strong>16 bytes of padding per visible row</strong>. DSI RGB888 describes the link, not the framebuffer's storage format.</td>
+</tr>
+<tr>
+<td>Buffer layout</td>
+<td>Virtual <strong>544x2880</strong>; running kernel has <code>CONFIG_FB_MSM_TRIPLE_BUFFER=y</code></td>
+<td>Three 960-row buffers. This is measured configuration, not an assumption based on the panel driver's default.</td>
+</tr>
+<tr>
+<td>Pixel metadata</td>
+<td>ADB framebuffer header gives 8-bit channels at R0/G8/B16/A24 and packed size 2,073,600 bytes</td>
+<td>The header's packed image size is not the physical framebuffer stride. Only the header was read; no pixel-transfer acknowledgement was sent.</td>
+</tr>
+<tr>
+<td>Touch firmware</td>
+<td><code>ATMEL_x0080_x0020</code>: family <strong>0x80</strong>, firmware byte <strong>0x20 = 2.0</strong></td>
+<td>Confirms the preserved mXT224 firmware-2.x document is a relevant family/version reference. Exact configuration objects remain to be validated.</td>
+</tr>
+<tr>
+<td>Existing access</td>
+<td>ADB shell is in <code>graphics</code>/<code>input</code>; fb0 allows graphics-group access</td>
+<td>A bounded native framebuffer/input experiment may not need <code>su</code>. Drawing and input injection were not tested.</td>
+</tr>
+<tr>
+<td>Graphics stack</td>
+<td>Live SurfaceFlinger reports Qualcomm <strong>Adreno 220</strong>, using an ES-CM 1.1 context</td>
+<td>Confirms the vendor renderer, not the maximum supported GLES version. This is not evidence against GLES 2.0.</td>
+</tr>
+<tr>
+<td>Power metadata</td>
+<td>Regulator names, configured voltages and states readable through sysfs</td>
+<td>Root is not required for all power information. The snapshot was screen-off, not a suspend/charging-safety validation.</td>
+</tr>
+<tr>
+<td>Running kernel</td>
+<td>Actual <code>3.0.16-ge733189</code> configuration preserved</td>
+<td>Includes MDP4/DSI, triple buffering, Atmel touch, BCM4329_248 and debugfs. Compiled alternatives are not proof those devices are fitted.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The vendor <code>msm_fb_type</code> attribute reports <code>unknown panel</code>, but its
+<a href="https://github.com/Coolexe/shooteru-ics-crc-3.0.16-e733189/blob/a64dea85699f46199387c4be58505a47a97cbb5d/drivers/video/msm_8x60/msm_fb.c#L342">reporting function</a>
+omits the MIPI command/video cases. That string is not a display failure.
+The <a href="https://github.com/Coolexe/shooteru-ics-crc-3.0.16-e733189/blob/a64dea85699f46199387c4be58505a47a97cbb5d/drivers/video/msm_8x60/mipi_novatek_cmd_qhd_pt.c#L26">matching DSI settings</a>
+and <a href="https://github.com/Coolexe/shooteru-ics-crc-3.0.16-e733189/blob/a64dea85699f46199387c4be58505a47a97cbb5d/drivers/video/msm_8x60/mipi_novatek.c#L1638">selected Sharp panel commands</a>
+already provide a useful porting recipe, though first-boot handling relies on
+bootloader-initialized state and must not be mistaken for a complete cold-start
+specification.</p>
+<p>Exact panel/controller commercial ID and wireless silicon revisions remain
+unresolved. No Bluetooth HCI device was exposed, stock has no checked <code>wl</code> or
+HCI utility, and expected debugfs entries were absent. Display-ID reads in the
+vendor source are compile-time-gated. <strong>Root might help a specific later
+diagnostic, but a chroot cannot create missing drivers or debug hooks.</strong></p>
+<p>These observations improve hardware specificity, not demonstrated modern-kernel
+support. No framebuffer/LVGL application or new kernel was tested.</p>
 <h2 id="is-a-modern-linux-port-worthwhile">Is a modern Linux port worthwhile?</h2>
 <h3 id="assessment-in-december-2026">Assessment in December 2026</h3>
 <p><strong>For a useful appliance, defer. For a driver-development hobby, plausible.</strong>
@@ -645,7 +716,7 @@ markings.</p>
 <tr>
 <td>QT602240 / mXT224 touch</td>
 <td><a href="https://media.digikey.com/pdf/Data%20Sheets/Atmel%20PDFs/AT42QT602240,mXT224.pdf">Original Atmel summary, 6 pages</a>; <a href="https://ww1.microchip.com/downloads/en/DeviceDoc/mXT224_2v0_Datasheet_DX.pdf">Microchip firmware-2.x datasheet, 48 pages</a></td>
-<td>The summary connects the names. The phone's actual controller firmware version has not been queried; do not assume configuration/object compatibility.</td>
+<td>The summary connects the names. Live ADB now reports family 0x80, firmware 0x20 (2.0), matching the 2.x family/version; exact configuration/object compatibility still needs validation.</td>
 </tr>
 <tr>
 <td>BMA250 accelerometer</td>

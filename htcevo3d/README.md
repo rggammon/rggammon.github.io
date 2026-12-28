@@ -194,6 +194,41 @@ Presence of an ELF file does not establish that its implementation is
 closed-source. Source availability and redistribution licenses need checking
 independently. Firmware and private recovery material are not hosted here.
 
+## Additional live hardware checks
+
+A second stock-Android ADB inventory on December 28, 2026 obtained the following
+**without root or a chroot**. No framebuffer pixels, personal files or wireless
+scan results were captured; no radio toggle, reboot or firmware write was used.
+
+| Area | Observed result | Why it matters |
+| --- | --- | --- |
+| Framebuffer | Visible **540x960, 32 bpp**; actual stride **2176 bytes** = 544 pixels | A direct-rendering application must allow **16 bytes of padding per visible row**. DSI RGB888 describes the link, not the framebuffer's storage format. |
+| Buffer layout | Virtual **544x2880**; running kernel has `CONFIG_FB_MSM_TRIPLE_BUFFER=y` | Three 960-row buffers. This is measured configuration, not an assumption based on the panel driver's default. |
+| Pixel metadata | ADB framebuffer header gives 8-bit channels at R0/G8/B16/A24 and packed size 2,073,600 bytes | The header's packed image size is not the physical framebuffer stride. Only the header was read; no pixel-transfer acknowledgement was sent. |
+| Touch firmware | `ATMEL_x0080_x0020`: family **0x80**, firmware byte **0x20 = 2.0** | Confirms the preserved mXT224 firmware-2.x document is a relevant family/version reference. Exact configuration objects remain to be validated. |
+| Existing access | ADB shell is in `graphics`/`input`; fb0 allows graphics-group access | A bounded native framebuffer/input experiment may not need `su`. Drawing and input injection were not tested. |
+| Graphics stack | Live SurfaceFlinger reports Qualcomm **Adreno 220**, using an ES-CM 1.1 context | Confirms the vendor renderer, not the maximum supported GLES version. This is not evidence against GLES 2.0. |
+| Power metadata | Regulator names, configured voltages and states readable through sysfs | Root is not required for all power information. The snapshot was screen-off, not a suspend/charging-safety validation. |
+| Running kernel | Actual `3.0.16-ge733189` configuration preserved | Includes MDP4/DSI, triple buffering, Atmel touch, BCM4329_248 and debugfs. Compiled alternatives are not proof those devices are fitted. |
+
+The vendor `msm_fb_type` attribute reports `unknown panel`, but its
+[reporting function](https://github.com/Coolexe/shooteru-ics-crc-3.0.16-e733189/blob/a64dea85699f46199387c4be58505a47a97cbb5d/drivers/video/msm_8x60/msm_fb.c#L342)
+omits the MIPI command/video cases. That string is not a display failure.
+The [matching DSI settings](https://github.com/Coolexe/shooteru-ics-crc-3.0.16-e733189/blob/a64dea85699f46199387c4be58505a47a97cbb5d/drivers/video/msm_8x60/mipi_novatek_cmd_qhd_pt.c#L26)
+and [selected Sharp panel commands](https://github.com/Coolexe/shooteru-ics-crc-3.0.16-e733189/blob/a64dea85699f46199387c4be58505a47a97cbb5d/drivers/video/msm_8x60/mipi_novatek.c#L1638)
+already provide a useful porting recipe, though first-boot handling relies on
+bootloader-initialized state and must not be mistaken for a complete cold-start
+specification.
+
+Exact panel/controller commercial ID and wireless silicon revisions remain
+unresolved. No Bluetooth HCI device was exposed, stock has no checked `wl` or
+HCI utility, and expected debugfs entries were absent. Display-ID reads in the
+vendor source are compile-time-gated. **Root might help a specific later
+diagnostic, but a chroot cannot create missing drivers or debug hooks.**
+
+These observations improve hardware specificity, not demonstrated modern-kernel
+support. No framebuffer/LVGL application or new kernel was tested.
+
 ## Is a modern Linux port worthwhile?
 
 ### Assessment in December 2026
@@ -338,7 +373,7 @@ markings.
 | AIC3254 audio codec | [TI datasheet, 54 pages](https://www.ti.com/lit/ds/symlink/tlv320aic3254.pdf); [application/register reference, 157 pages](https://www.ti.com/lit/pdf/slaa408) | Detailed programming reference for TLV320AIC3254; board routing and Q6 integration remain separate. |
 | TPA2051D3 audio amplifier | [TI datasheet, 36 pages](https://www.ti.com/lit/ds/symlink/tpa2051d3.pdf) | Exact identified amplifier family. |
 | BCM4329 Wi-Fi/Bluetooth | [Broadcom/Cypress via DigiKey, 149 pages](https://media.digikey.com/pdf/Data%20Sheets/Cypress%20PDFs/BCM4329_RevF_Sep19,2016.pdf) | Substantial preliminary hardware datasheet, not just a brief. Compatible firmware and per-board NVRAM are still needed. |
-| QT602240 / mXT224 touch | [Original Atmel summary, 6 pages](https://media.digikey.com/pdf/Data%20Sheets/Atmel%20PDFs/AT42QT602240,mXT224.pdf); [Microchip firmware-2.x datasheet, 48 pages](https://ww1.microchip.com/downloads/en/DeviceDoc/mXT224_2v0_Datasheet_DX.pdf) | The summary connects the names. The phone's actual controller firmware version has not been queried; do not assume configuration/object compatibility. |
+| QT602240 / mXT224 touch | [Original Atmel summary, 6 pages](https://media.digikey.com/pdf/Data%20Sheets/Atmel%20PDFs/AT42QT602240,mXT224.pdf); [Microchip firmware-2.x datasheet, 48 pages](https://ww1.microchip.com/downloads/en/DeviceDoc/mXT224_2v0_Datasheet_DX.pdf) | The summary connects the names. Live ADB now reports family 0x80, firmware 0x20 (2.0), matching the 2.x family/version; exact configuration/object compatibility still needs validation. |
 | BMA250 accelerometer | [Bosch via DigiKey, 75 pages](https://media.digikey.com/pdf/Data%20Sheets/Bosch/BMA250_Rev1.15_5-31-12.pdf) | Rev. 1.15 for the original BMA250, not BMA250E. |
 | MPU-3050 gyro | [Product specification, 47 pages](https://www.glynstore.com/content/docs/invensense/PS-MPU-3000A.pdf); [register reference, 23 pages](https://www.glynstore.com/content/docs/invensense/RM-MPU-3000A.pdf) | InvenSense documents publicly served by distributor GLYN; legacy restrictive markings remain. |
 | AK8975 compass | [AK8975/AK8975C datasheet, 34 pages](https://www.makerguides.com/wp-content/uploads/2024/11/AK8975-datasheet.pdf) | Public mirror; historical AKM URL returned 404. Exact package suffix on the phone is unconfirmed. |
