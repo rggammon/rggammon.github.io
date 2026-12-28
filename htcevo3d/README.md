@@ -323,6 +323,39 @@ SHA-256: b797c136cc6719255908094777cf9e123124bb80e3c0308c808561f979b181fa
 The historical MD5 is an additional download-matching check, not an
 authentication guarantee or a substitute for source provenance.
 
+## Preserved public datasheets
+
+Collected December 28, 2026: **13 PDFs, 709 pages (about 15 MB)**, preserved in
+the owner's private archive with source URLs, revisions, sizes and SHA-256
+hashes. Page counts include publisher covers and package addenda.
+The links below point to public source hosts; this site does not rehost PDFs
+or imply redistribution permission. Some legacy documents retain restrictive
+markings.
+
+| Component | Public document links | Scope / caution |
+| --- | --- | --- |
+| TPS65200 | [TI datasheet, 62 pages](https://www.ti.com/lit/ds/symlink/tps65200.pdf) | Charger register/operating documentation, not HTC's complete battery-safety policy. |
+| AIC3254 audio codec | [TI datasheet, 54 pages](https://www.ti.com/lit/ds/symlink/tlv320aic3254.pdf); [application/register reference, 157 pages](https://www.ti.com/lit/pdf/slaa408) | Detailed programming reference for TLV320AIC3254; board routing and Q6 integration remain separate. |
+| TPA2051D3 audio amplifier | [TI datasheet, 36 pages](https://www.ti.com/lit/ds/symlink/tpa2051d3.pdf) | Exact identified amplifier family. |
+| BCM4329 Wi-Fi/Bluetooth | [Broadcom/Cypress via DigiKey, 149 pages](https://media.digikey.com/pdf/Data%20Sheets/Cypress%20PDFs/BCM4329_RevF_Sep19,2016.pdf) | Substantial preliminary hardware datasheet, not just a brief. Compatible firmware and per-board NVRAM are still needed. |
+| QT602240 / mXT224 touch | [Original Atmel summary, 6 pages](https://media.digikey.com/pdf/Data%20Sheets/Atmel%20PDFs/AT42QT602240,mXT224.pdf); [Microchip firmware-2.x datasheet, 48 pages](https://ww1.microchip.com/downloads/en/DeviceDoc/mXT224_2v0_Datasheet_DX.pdf) | The summary connects the names. The phone's actual controller firmware version has not been queried; do not assume configuration/object compatibility. |
+| BMA250 accelerometer | [Bosch via DigiKey, 75 pages](https://media.digikey.com/pdf/Data%20Sheets/Bosch/BMA250_Rev1.15_5-31-12.pdf) | Rev. 1.15 for the original BMA250, not BMA250E. |
+| MPU-3050 gyro | [Product specification, 47 pages](https://www.glynstore.com/content/docs/invensense/PS-MPU-3000A.pdf); [register reference, 23 pages](https://www.glynstore.com/content/docs/invensense/RM-MPU-3000A.pdf) | InvenSense documents publicly served by distributor GLYN; legacy restrictive markings remain. |
+| AK8975 compass | [AK8975/AK8975C datasheet, 34 pages](https://www.makerguides.com/wp-content/uploads/2024/11/AK8975-datasheet.pdf) | Public mirror; historical AKM URL returned 404. Exact package suffix on the phone is unconfirmed. |
+| ISL29029 light/proximity | [Renesas/Intersil datasheet, 16 pages](https://www.renesas.com/en/document/dst/isl29029-datasheet) | Exact identified part, not a similarly named substitute. |
+| MSM8x60 / APQ8060 | [Qualcomm product brief, 2 pages](https://www.qualcomm.com/content/dam/qcomm-martech/dm-assets/documents/Snapdragon_8x60_Product_Brief_June_2011.pdf) | Family feature summary only, **not a register-level TRM or an EVO 3D board manual**. |
+
+**Still missing:** a verified public Qualcomm programming manual and full
+PM8058/PM8901 datasheets; the exact Sharp/Novatek panel/controller documentation;
+verified SiI9234 and camera/stereo-module documents; and an exact Hynix eMMC
+part number. A public S5K6AAFX family PDF candidate was found but returned
+HTTP 403 and was not retrieved. Nearby part numbers from search aggregators
+were not treated as matches.
+
+This improves the reference collection, not the demonstrated Linux support.
+Board wiring, initialization, firmware interfaces and safe power policy still
+need integration and testing.
+
 ## Key source links
 
 - [HTCdev download catalog][htcdev] (filter EVO 3D / Rogers).

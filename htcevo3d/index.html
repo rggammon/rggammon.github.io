@@ -57,6 +57,7 @@ charging are separate board-level questions.</p>
 <li><a href="#related-projects-useful-with-limits">Related projects: useful, with limits</a></li>
 <li><a href="#other-useful-routes-today">Other useful routes today</a></li>
 <li><a href="#rom-and-source-preservation">ROM and source preservation</a></li>
+<li><a href="#preserved-public-datasheets">Preserved public datasheets</a></li>
 <li><a href="#key-source-links">Key source links</a></li>
 </ul>
 </li>
@@ -605,6 +606,83 @@ SHA-256: b797c136cc6719255908094777cf9e123124bb80e3c0308c808561f979b181fa
 </code></pre>
 <p>The historical MD5 is an additional download-matching check, not an
 authentication guarantee or a substitute for source provenance.</p>
+<h2 id="preserved-public-datasheets">Preserved public datasheets</h2>
+<p>Collected December 28, 2026: <strong>13 PDFs, 709 pages (about 15 MB)</strong>, preserved in
+the owner's private archive with source URLs, revisions, sizes and SHA-256
+hashes. Page counts include publisher covers and package addenda.
+The links below point to public source hosts; this site does not rehost PDFs
+or imply redistribution permission. Some legacy documents retain restrictive
+markings.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Public document links</th>
+<th>Scope / caution</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>TPS65200</td>
+<td><a href="https://www.ti.com/lit/ds/symlink/tps65200.pdf">TI datasheet, 62 pages</a></td>
+<td>Charger register/operating documentation, not HTC's complete battery-safety policy.</td>
+</tr>
+<tr>
+<td>AIC3254 audio codec</td>
+<td><a href="https://www.ti.com/lit/ds/symlink/tlv320aic3254.pdf">TI datasheet, 54 pages</a>; <a href="https://www.ti.com/lit/pdf/slaa408">application/register reference, 157 pages</a></td>
+<td>Detailed programming reference for TLV320AIC3254; board routing and Q6 integration remain separate.</td>
+</tr>
+<tr>
+<td>TPA2051D3 audio amplifier</td>
+<td><a href="https://www.ti.com/lit/ds/symlink/tpa2051d3.pdf">TI datasheet, 36 pages</a></td>
+<td>Exact identified amplifier family.</td>
+</tr>
+<tr>
+<td>BCM4329 Wi-Fi/Bluetooth</td>
+<td><a href="https://media.digikey.com/pdf/Data%20Sheets/Cypress%20PDFs/BCM4329_RevF_Sep19,2016.pdf">Broadcom/Cypress via DigiKey, 149 pages</a></td>
+<td>Substantial preliminary hardware datasheet, not just a brief. Compatible firmware and per-board NVRAM are still needed.</td>
+</tr>
+<tr>
+<td>QT602240 / mXT224 touch</td>
+<td><a href="https://media.digikey.com/pdf/Data%20Sheets/Atmel%20PDFs/AT42QT602240,mXT224.pdf">Original Atmel summary, 6 pages</a>; <a href="https://ww1.microchip.com/downloads/en/DeviceDoc/mXT224_2v0_Datasheet_DX.pdf">Microchip firmware-2.x datasheet, 48 pages</a></td>
+<td>The summary connects the names. The phone's actual controller firmware version has not been queried; do not assume configuration/object compatibility.</td>
+</tr>
+<tr>
+<td>BMA250 accelerometer</td>
+<td><a href="https://media.digikey.com/pdf/Data%20Sheets/Bosch/BMA250_Rev1.15_5-31-12.pdf">Bosch via DigiKey, 75 pages</a></td>
+<td>Rev. 1.15 for the original BMA250, not BMA250E.</td>
+</tr>
+<tr>
+<td>MPU-3050 gyro</td>
+<td><a href="https://www.glynstore.com/content/docs/invensense/PS-MPU-3000A.pdf">Product specification, 47 pages</a>; <a href="https://www.glynstore.com/content/docs/invensense/RM-MPU-3000A.pdf">register reference, 23 pages</a></td>
+<td>InvenSense documents publicly served by distributor GLYN; legacy restrictive markings remain.</td>
+</tr>
+<tr>
+<td>AK8975 compass</td>
+<td><a href="https://www.makerguides.com/wp-content/uploads/2024/11/AK8975-datasheet.pdf">AK8975/AK8975C datasheet, 34 pages</a></td>
+<td>Public mirror; historical AKM URL returned 404. Exact package suffix on the phone is unconfirmed.</td>
+</tr>
+<tr>
+<td>ISL29029 light/proximity</td>
+<td><a href="https://www.renesas.com/en/document/dst/isl29029-datasheet">Renesas/Intersil datasheet, 16 pages</a></td>
+<td>Exact identified part, not a similarly named substitute.</td>
+</tr>
+<tr>
+<td>MSM8x60 / APQ8060</td>
+<td><a href="https://www.qualcomm.com/content/dam/qcomm-martech/dm-assets/documents/Snapdragon_8x60_Product_Brief_June_2011.pdf">Qualcomm product brief, 2 pages</a></td>
+<td>Family feature summary only, <strong>not a register-level TRM or an EVO 3D board manual</strong>.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Still missing:</strong> a verified public Qualcomm programming manual and full
+PM8058/PM8901 datasheets; the exact Sharp/Novatek panel/controller documentation;
+verified SiI9234 and camera/stereo-module documents; and an exact Hynix eMMC
+part number. A public S5K6AAFX family PDF candidate was found but returned
+HTTP 403 and was not retrieved. Nearby part numbers from search aggregators
+were not treated as matches.</p>
+<p>This improves the reference collection, not the demonstrated Linux support.
+Board wiring, initialization, firmware interfaces and safe power policy still
+need integration and testing.</p>
 <h2 id="key-source-links">Key source links</h2>
 <ul>
 <li><a href="https://www.htcdev.com/devcenter/downloads">HTCdev download catalog</a> (filter EVO 3D / Rogers).</li>
