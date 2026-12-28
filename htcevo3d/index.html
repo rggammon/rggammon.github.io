@@ -57,6 +57,7 @@ charging are separate board-level questions.</p>
 </li>
 <li><a href="#related-projects-useful-with-limits">Related projects: useful, with limits</a></li>
 <li><a href="#other-useful-routes-today">Other useful routes today</a></li>
+<li><a href="#tested-vnc-client-on-stock-rogers-ics">Tested VNC client on stock Rogers ICS</a></li>
 <li><a href="#rom-and-source-preservation">ROM and source preservation</a></li>
 <li><a href="#surviving-alternate-rom-archives">Surviving alternate ROM archives</a><ul>
 <li><a href="#miui-and-other-missing-candidates">MIUI and other missing candidates</a></li>
@@ -639,6 +640,25 @@ research. Hardware validation requires explicit owner involvement.</p>
 architecture support ended in 2025. Lightweight clients/satellites are a
 different question. CPU architecture cannot be upgraded to ARM64 by software,
 and Adreno 220 will not acquire modern Vulkan support.</p>
+<h2 id="tested-vnc-client-on-stock-rogers-ics">Tested VNC client on stock Rogers ICS</h2>
+<p>On December 28, 2026, <strong>bVNC Free v5.0.5</strong> (versionCode <code>115054</code>,
+<code>com.iiordanov.freebVNC</code>) was installed from the developer's
+<a href="https://github.com/iiordanov/remote-desktop-clients/releases/tag/v5.0.5">historical release</a>
+using the
+<a href="https://github.com/iiordanov/remote-desktop-clients/releases/download/v5.0.5/freebVNC-v5.0.5_4-final.apk">original APK</a>.
+The APK declares minSdk 14 and includes ARMv7 libraries. Its ZIP CRCs and
+signature validity on API 15 were checked, and a readback of the installed
+APK matched the archived original exactly.</p>
+<p>The process remained alive and the owner confirmed it opens normally after
+unlocking the phone. The first launch-wait command timed out while the screen
+was asleep/keyguard present; that was not treated as proof of a crash.
+No root, chroot or firmware changes were required, and the temporary ADB helper
+was stopped. The APK and private install/provenance records are archived.</p>
+<p><strong>No end-to-end VNC session has been tested.</strong> No server address or credentials
+were configured. Remote input, latency, reconnect, native protocol libraries and
+server authentication still need testing. Use trusted/isolated networking and
+appropriate authentication; do not expose VNC publicly or weaken server security
+to accommodate an old client. This site does not rehost the APK.</p>
 <h2 id="rom-and-source-preservation">ROM and source preservation</h2>
 <p>The private owner archive retains firmware, the original unlock attachment,
 pre-repair backups, checksums, investigation records and kernel-source history.

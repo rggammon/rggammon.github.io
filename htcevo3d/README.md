@@ -330,6 +330,29 @@ architecture support ended in 2025. Lightweight clients/satellites are a
 different question. CPU architecture cannot be upgraded to ARM64 by software,
 and Adreno 220 will not acquire modern Vulkan support.
 
+## Tested VNC client on stock Rogers ICS
+
+On December 28, 2026, **bVNC Free v5.0.5** (versionCode `115054`,
+`com.iiordanov.freebVNC`) was installed from the developer's
+[historical release](https://github.com/iiordanov/remote-desktop-clients/releases/tag/v5.0.5)
+using the
+[original APK](https://github.com/iiordanov/remote-desktop-clients/releases/download/v5.0.5/freebVNC-v5.0.5_4-final.apk).
+The APK declares minSdk 14 and includes ARMv7 libraries. Its ZIP CRCs and
+signature validity on API 15 were checked, and a readback of the installed
+APK matched the archived original exactly.
+
+The process remained alive and the owner confirmed it opens normally after
+unlocking the phone. The first launch-wait command timed out while the screen
+was asleep/keyguard present; that was not treated as proof of a crash.
+No root, chroot or firmware changes were required, and the temporary ADB helper
+was stopped. The APK and private install/provenance records are archived.
+
+**No end-to-end VNC session has been tested.** No server address or credentials
+were configured. Remote input, latency, reconnect, native protocol libraries and
+server authentication still need testing. Use trusted/isolated networking and
+appropriate authentication; do not expose VNC publicly or weaken server security
+to accommodate an old client. This site does not rehost the APK.
+
 ## ROM and source preservation
 
 The private owner archive retains firmware, the original unlock attachment,
