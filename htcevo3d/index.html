@@ -58,6 +58,10 @@ charging are separate board-level questions.</p>
 <li><a href="#related-projects-useful-with-limits">Related projects: useful, with limits</a></li>
 <li><a href="#other-useful-routes-today">Other useful routes today</a></li>
 <li><a href="#rom-and-source-preservation">ROM and source preservation</a></li>
+<li><a href="#surviving-alternate-rom-archives">Surviving alternate ROM archives</a><ul>
+<li><a href="#miui-and-other-missing-candidates">MIUI and other missing candidates</a></li>
+</ul>
+</li>
 <li><a href="#preserved-public-datasheets">Preserved public datasheets</a><ul>
 <li><a href="#display-documentation-useful-leads-not-identifications">Display documentation: useful leads, not identifications</a></li>
 </ul>
@@ -680,6 +684,62 @@ SHA-256: b797c136cc6719255908094777cf9e123124bb80e3c0308c808561f979b181fa
 </code></pre>
 <p>The historical MD5 is an additional download-matching check, not an
 authentication guarantee or a substitute for source provenance.</p>
+<h2 id="surviving-alternate-rom-archives">Surviving alternate ROM archives</h2>
+<p>Checked December 28, 2026. <strong>Two GSM <code>shooteru</code> ROMs (about 360 MB)</strong> were
+downloaded and retained privately for comparison. No ROM was installed or
+booted, and the phone remains on the recovered Rogers firmware.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>ROM</th>
+<th>Verified package details</th>
+<th>Value / limits</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CM9 nightly, September 29, 2013</td>
+<td>Android <strong>4.0.4</strong>, <code>shooteru</code>, boot image, <code>su</code>, BusyBox and init.d; ZIP CRCs passed and MD5 matches <a href="https://archive.org/details/cyanogenmod-archive">Internet Archive's collection metadata</a></td>
+<td>A lightweight AOSP/ICS comparison with Sense. Nightly, untested here; current HBOOT/S-ON compatibility not established.</td>
+</tr>
+<tr>
+<td>Unofficial CM11, August 28, 2015</td>
+<td>Android <strong>4.4.4</strong>, <code>shooteru</code>, <strong>3.0.101-MiRaGe-KK+</strong> boot kernel, <code>su</code>, BusyBox and init.d; ZIP CRCs passed</td>
+<td>Newer legacy Android/vendor-kernel reference. The <a href="https://4pda.to/forum/index.php?showtopic=258892">GSM community index</a> specifies <strong>HBOOT 1.49/S-OFF</strong>, unlike this phone's 1.53/S-ON baseline. 3D is reported unsupported; no functional tests performed here.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Both installers format the system partition and write a boot image; neither
+should be installed merely to repeat this assessment. Root-tool file presence
+is not a successful root/hardware test. CM11's local hashes have no recovered
+independent developer checksum; CM9's archive-metadata match is not independent
+authentication of its original release. Both use old HTC fingerprints that do
+not reflect their declared Android versions. No GApps or flashing/security-state
+tools were downloaded.</p>
+<h3 id="miui-and-other-missing-candidates">MIUI and other missing candidates</h3>
+<p>The owner recalls running MIUI, but the exact release is unknown. A particularly
+useful historical lead is the original publisher's
+<a href="https://xiaomi.eu/community/threads/miui-rom-2-8-3-release.17463/">MIUI 2.8.3 GSM release</a>:
+<code>miuiandroid_shooteru-2.8.3.zip</code>, published MD5
+<code>259d8a24e58d8cbaec62c717c3e4d3ad</code>. Its original file host and a named mirror no
+longer resolve, and an exact Wayback binary lookup found no successful copy.</p>
+<p>An <a href="https://xdaforums.com/t/official-miui-v4-announced.1778155/">official GSM MIUI v4 2.7.18 announcement</a>
+preserves a Xiaomi CDN URL, but it returned HTTP 403 to the download clients.
+A 3.2.22 rehost listing uses an HTTP download link. An HTTPS probe of that server
+failed certificate/hostname validation; verification was not disabled, and the
+original HTTP download remains unverified. The original
+<a href="https://xiaomi.eu/community/threads/3-5-24.20564/">MIUI v5 3.5.24 post</a>
+also points to the dead MIUI Android file host. <strong>No verified MIUI binary was
+recovered</strong>, rather than assuming a surviving web listing is a working download.
+An old SD card or personal download backup may be the best remaining lead.</p>
+<p><a href="https://xdaforums.com/t/rom-kernel-cool-sense-02-sep-cool-ics-v18-oc-linaro-tweaks-450-ram-ext4-alignment.1671369/">Cool ICS v18</a>
+has an unreachable original download site. A 2014 CM11 AndroidFileHost listing
+retains its filename/MD5 but the public download API returned no mirrors; the
+newer 2015 CM11 was recovered from the community-linked MEGA mirror instead.
+KingCobra remains missing as described above.</p>
+<p>All of these Android versions are obsolete. Download availability is not an
+installation recommendation, current security support or proof that a ROM works
+with this unit's bootloader, firmware and battery policy.</p>
 <h2 id="preserved-public-datasheets">Preserved public datasheets</h2>
 <p>Collected December 28, 2026: <strong>14 PDFs, 783 pages (about 16 MB)</strong>, preserved in
 the owner's private archive with source URLs, revisions, sizes and SHA-256

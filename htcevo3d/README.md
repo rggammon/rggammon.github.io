@@ -358,6 +358,54 @@ SHA-256: b797c136cc6719255908094777cf9e123124bb80e3c0308c808561f979b181fa
 The historical MD5 is an additional download-matching check, not an
 authentication guarantee or a substitute for source provenance.
 
+## Surviving alternate ROM archives
+
+Checked December 28, 2026. **Two GSM `shooteru` ROMs (about 360 MB)** were
+downloaded and retained privately for comparison. No ROM was installed or
+booted, and the phone remains on the recovered Rogers firmware.
+
+| ROM | Verified package details | Value / limits |
+| --- | --- | --- |
+| CM9 nightly, September 29, 2013 | Android **4.0.4**, `shooteru`, boot image, `su`, BusyBox and init.d; ZIP CRCs passed and MD5 matches [Internet Archive's collection metadata](https://archive.org/details/cyanogenmod-archive) | A lightweight AOSP/ICS comparison with Sense. Nightly, untested here; current HBOOT/S-ON compatibility not established. |
+| Unofficial CM11, August 28, 2015 | Android **4.4.4**, `shooteru`, **3.0.101-MiRaGe-KK+** boot kernel, `su`, BusyBox and init.d; ZIP CRCs passed | Newer legacy Android/vendor-kernel reference. The [GSM community index](https://4pda.to/forum/index.php?showtopic=258892) specifies **HBOOT 1.49/S-OFF**, unlike this phone's 1.53/S-ON baseline. 3D is reported unsupported; no functional tests performed here. |
+
+Both installers format the system partition and write a boot image; neither
+should be installed merely to repeat this assessment. Root-tool file presence
+is not a successful root/hardware test. CM11's local hashes have no recovered
+independent developer checksum; CM9's archive-metadata match is not independent
+authentication of its original release. Both use old HTC fingerprints that do
+not reflect their declared Android versions. No GApps or flashing/security-state
+tools were downloaded.
+
+### MIUI and other missing candidates
+
+The owner recalls running MIUI, but the exact release is unknown. A particularly
+useful historical lead is the original publisher's
+[MIUI 2.8.3 GSM release](https://xiaomi.eu/community/threads/miui-rom-2-8-3-release.17463/):
+`miuiandroid_shooteru-2.8.3.zip`, published MD5
+`259d8a24e58d8cbaec62c717c3e4d3ad`. Its original file host and a named mirror no
+longer resolve, and an exact Wayback binary lookup found no successful copy.
+
+An [official GSM MIUI v4 2.7.18 announcement](https://xdaforums.com/t/official-miui-v4-announced.1778155/)
+preserves a Xiaomi CDN URL, but it returned HTTP 403 to the download clients.
+A 3.2.22 rehost listing uses an HTTP download link. An HTTPS probe of that server
+failed certificate/hostname validation; verification was not disabled, and the
+original HTTP download remains unverified. The original
+[MIUI v5 3.5.24 post](https://xiaomi.eu/community/threads/3-5-24.20564/)
+also points to the dead MIUI Android file host. **No verified MIUI binary was
+recovered**, rather than assuming a surviving web listing is a working download.
+An old SD card or personal download backup may be the best remaining lead.
+
+[Cool ICS v18](https://xdaforums.com/t/rom-kernel-cool-sense-02-sep-cool-ics-v18-oc-linaro-tweaks-450-ram-ext4-alignment.1671369/)
+has an unreachable original download site. A 2014 CM11 AndroidFileHost listing
+retains its filename/MD5 but the public download API returned no mirrors; the
+newer 2015 CM11 was recovered from the community-linked MEGA mirror instead.
+KingCobra remains missing as described above.
+
+All of these Android versions are obsolete. Download availability is not an
+installation recommendation, current security support or proof that a ROM works
+with this unit's bootloader, firmware and battery policy.
+
 ## Preserved public datasheets
 
 Collected December 28, 2026: **14 PDFs, 783 pages (about 16 MB)**, preserved in
