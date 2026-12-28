@@ -1,0 +1,632 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="HTC EVO 3D GSM hardware, stock recovery, firmware dependencies, and a modern Linux reassessment checklist.">
+  <link rel="canonical" href="https://ryan.gamnation.net/htcevo3d/">
+  <link rel="stylesheet" href="../styles.css">
+  <title>HTC EVO 3D: recovery and Linux prospects</title>
+</head>
+<body>
+  <main>
+    <nav aria-label="Page links"><a href="../">Research notes</a> &middot;
+      <a href="README.md">Markdown source</a></nav>
+    <article>
+<h1 id="htc-evo-3d-recovery-and-linux-prospects">HTC EVO 3D: recovery and Linux prospects</h1>
+<p><strong>Last assessed: December 28, 2026. Next suggested review: late 2027, or after
+substantial MSM8x60 support lands.</strong></p>
+<p>This is a research handoff for a recovered <strong>GSM HTC EVO 3D</strong>, not the CDMA
+model. Stock Android now boots. Modern Linux has not been booted on this unit.
+The current decision is to preserve the working phone and defer a modern
+kernel port until more shared infrastructure is demonstrably reliable.</p>
+<h2 id="desired-result">Desired result</h2>
+<p>The useful target is not a replacement everyday smartphone. It is a small,
+powered, network-connected appliance with:</p>
+<ul>
+<li>A reliable 540x960, LVGL-like 2D UI and touch input.</li>
+<li>Wi-Fi or USB networking.</li>
+<li>Safe battery monitoring, charging and shutdown; no boot/charging loop.</li>
+<li>Optionally USB host/OTG for peripherals.</li>
+<li>Possibly microphone/speaker support for a server-backed voice satellite,
+  with wake-word detection either locally or on a server.</li>
+</ul>
+<p>GPU acceleration, cellular, cameras, stereoscopic 3D and hardware video decoding
+are optional and should not block an initial useful device.</p>
+<p><strong>Do not assume it can run indefinitely without a battery from USB power.</strong>
+That capability has not been established. OTG host power and simultaneous
+charging are separate board-level questions.</p>
+<div class="toc">
+<ul>
+<li><a href="#htc-evo-3d-recovery-and-linux-prospects">HTC EVO 3D: recovery and Linux prospects</a><ul>
+<li><a href="#desired-result">Desired result</a></li>
+<li><a href="#identity-and-recovered-baseline">Identity and recovered baseline</a></li>
+<li><a href="#recovery-investigation-what-happened">Recovery investigation: what happened</a><ul>
+<li><a href="#conclusions-not-overclaims">Conclusions, not overclaims</a></li>
+</ul>
+</li>
+<li><a href="#hardware-and-modern-linux-support">Hardware and modern Linux support</a></li>
+<li><a href="#wi-fi-what-is-known-precisely">Wi-Fi: what is known precisely</a></li>
+<li><a href="#where-binary-dependencies-are-involved">Where binary dependencies are involved</a></li>
+<li><a href="#is-a-modern-linux-port-worthwhile">Is a modern Linux port worthwhile?</a><ul>
+<li><a href="#assessment-in-december-2026">Assessment in December 2026</a></li>
+<li><a href="#what-a-year-might-buy">What a year might buy</a></li>
+<li><a href="#reassessment-checklist-for-a-future-agent">Reassessment checklist for a future agent</a></li>
+</ul>
+</li>
+<li><a href="#related-projects-useful-with-limits">Related projects: useful, with limits</a></li>
+<li><a href="#other-useful-routes-today">Other useful routes today</a></li>
+<li><a href="#rom-and-source-preservation">ROM and source preservation</a></li>
+<li><a href="#key-source-links">Key source links</a></li>
+</ul>
+</li>
+</ul>
+</div>
+<h2 id="identity-and-recovered-baseline">Identity and recovered baseline</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Confirmed baseline</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Product</td>
+<td>HTC EVO 3D GSM, board <code>shooter_u</code> / Android name <code>shooteru</code></td>
+</tr>
+<tr>
+<td>Model / carrier IDs</td>
+<td><code>PG8631000</code> / <code>ROGER001</code>; physical model label PG86310</td>
+</tr>
+<tr>
+<td>SoC</td>
+<td>Qualcomm MSM8260, Snapdragon S3 / MSM8x60 family</td>
+</tr>
+<tr>
+<td>CPU / GPU</td>
+<td>Two nominally 1.2 GHz Scorpion ARMv7 cores; Adreno 220</td>
+</tr>
+<tr>
+<td>RAM</td>
+<td>Nominally 1 GB; captured stock kernel exposes about 816 MB after platform reservations</td>
+</tr>
+<tr>
+<td>Storage</td>
+<td>Hynix eMMC exposing 2.25 GiB and 32 partitions; external microSD slot</td>
+</tr>
+<tr>
+<td>Working stock firmware</td>
+<td>Original signed Rogers RUU 3.28.631.1</td>
+</tr>
+<tr>
+<td>Android / kernel</td>
+<td>Android 4.0.3, HTC Sense 3.6; Linux 3.0.16-ge733189</td>
+</tr>
+<tr>
+<td>HBOOT</td>
+<td>1.53.0007; subsequently UNLOCKED using the original HTC-issued token</td>
+</tr>
+<tr>
+<td>Security state</td>
+<td>S-ON retained. UNLOCKED is not S-OFF and does not automatically install Android <code>su</code>.</td>
+</tr>
+<tr>
+<td>Demonstrated access</td>
+<td>Fastboot, stock recovery, stock Android setup, stock Android ADB, and official GSM TWRP temporarily booted from RAM</td>
+</tr>
+<tr>
+<td>Mainline status</td>
+<td>No EVO 3D board DTS or working modern-kernel image was demonstrated in this investigation</td>
+</tr>
+</tbody>
+</table></div>
+<p>These are generic model/carrier identifiers, not a unique phone serial or IMEI.
+The X515a retail identification is plausible, but firmware decisions should use
+the actual model and carrier IDs.</p>
+<h2 id="recovery-investigation-what-happened">Recovery investigation: what happened</h2>
+<p>The phone initially presented only as <strong>Qualcomm <code>05c6:9008</code> / QHSUSB_DLOAD</strong>,
+with no usable screen or normal boot. Batteryless USB connections briefly
+exposed <strong>9006 MMC storage</strong>, allowing read-only partition backups.</p>
+<ol>
+<li>HBOOT was identified as <strong>1.53.0007</strong>. The preserved historical HTC
+   Unbricking Project GSM package contains <strong>1.49.0007</strong>, so its supplied
+   bootloader was not a safe same-version replacement.</li>
+<li>The exact Rogers RUU was found, downloaded and checked against its published
+   MD5; ZIP member CRCs also passed. HBOOT differed from the stock payload by
+   scattered, mostly single-bit changes. Repeat reads were not fully stable.</li>
+<li>Full HBOOT writes over emergency storage failed. Small stock-data region
+   writes made progress; the first was verified after reconnect, while the
+   second initially lacked readback. Bootloader access eventually returned.
+   This was a recovery experiment, not a generally safe unbrick recipe.</li>
+<li>Stock recovery was flashed successfully. It booted, factory reset was
+   possible, and off-mode charging became usable. Later kernel logs provided
+   direct evidence of charging enabled and battery voltage rising.</li>
+<li>An initial fastboot system flash used sparse transfers. <strong>This old HBOOT
+   accepted them but stored sparse-container bytes instead of expanding a
+   filesystem.</strong> "OKAY" was insufficient: the system could not mount. The error
+   was corrected by writing the original raw image from temporary recovery,
+   checking its complete readback hash and mounting it read-only.</li>
+<li>Android still restarted. A battery-only attempt was caught in HBOOT without
+   pulling the battery; a single temporary recovery boot preserved
+   <code>/proc/last_kmsg</code>. The log confirmed <code>androidboot.mode=normal</code>, successful
+   system/data/cache mounts, repeated Q6/modem startup failures and a kernel
+   panic in the audio APR transport path.</li>
+<li>File-level FAT comparisons found differences in <strong>10 radio files and
+   3 ADSP files</strong>, predominantly single-bit changes. A direct recovery ADSP
+   write appeared to finish but did not change readback. MMC status contained
+   <strong>R1_WP_VIOLATION</strong>, consistent with S-ON protection. Radio was not blindly
+   written after that failure.</li>
+<li>The original signed RUU failed with generic error 99 while UNLOCKED.
+   After an explicitly authorized relock, the same unmodified RUU passed
+   signature/model/CID/version checks and reported completed radio, ADSP,
+   system, boot, recovery and other firmware writes. <strong>Android reached setup.</strong></li>
+<li>The original saved HTC unlock token was subsequently accepted. The owner
+   confirmed <strong>UNLOCKED</strong> on HBOOT again; S-ON was not deliberately changed.</li>
+</ol>
+<h3 id="conclusions-not-overclaims">Conclusions, not overclaims</h3>
+<ul>
+<li>Firmware content corruption is supported by file comparisons and successful
+  recovery after rewriting. <strong>Retention decay, wear, or another physical cause
+  was not conclusively diagnosed.</strong></li>
+<li>A successful command, a driver probe, a USB "Charge Mode" label, or a charging
+  LED alone is not adequate functional verification.</li>
+<li>Rewriting data does not repair worn-out storage. Recurring mismatches or
+  read/write errors would warrant re-evaluating the hardware.</li>
+<li>Ordinary firmware update paths should be preferred over raw protected-region
+  writes. Do not copy the emergency recovery experiments casually.</li>
+<li>Keep unique calibration/identity data separate from generic firmware.</li>
+</ul>
+<h2 id="hardware-and-modern-linux-support">Hardware and modern Linux support</h2>
+<p><strong>Evidence categories:</strong> "live" means queried from this actual restored phone;
+"vendor" means an HTC-derived driver/board reference; "upstream" means relevant
+code exists, not that it has been tested on this board. A registered I2C device
+or reported sensor string is not a complete functional hardware test.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Hardware</th>
+<th>Identification / evidence</th>
+<th>Modern Linux outlook and remaining work</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MSM8260 / Scorpion</td>
+<td>CPU and board identity confirmed; same MSM8x60 family as APQ8060/MSM8660</td>
+<td>Upstream SoC building blocks exist. Need EVO-specific memory reservations, DT/boot handoff and validation. SMP, DVFS and idle are distinct milestones.</td>
+</tr>
+<tr>
+<td>PM8058 / PM8901</td>
+<td>Both identified in stock logs</td>
+<td>Upstream PMIC/regulator infrastructure exists. Board consumers, constraints, reset and resource voting still need correct integration.</td>
+</tr>
+<tr>
+<td>eMMC</td>
+<td>Live Hynix manufacturer; 2.25 GiB; partition inventory backed up</td>
+<td>Existing PL18x/MMCI and related MSM8x60 work are starting points. Test read-only before relying on writes or DMA.</td>
+</tr>
+<tr>
+<td>microSD</td>
+<td>Physical slot and vendor support</td>
+<td>Controller, supplies, detect GPIO and pin configuration need confirmation. Do not assume a board DTS is sufficient for reliable storage.</td>
+</tr>
+<tr>
+<td>USB</td>
+<td>ChipIdea integrated 45 nm PHY identified in HTC board code</td>
+<td>Same-family modern work exists. Need clocks, resets, supplies, PHY tuning, VBUS and reliable device-mode enumeration. Host/OTG adds role and output-power handling.</td>
+</tr>
+<tr>
+<td>Charger</td>
+<td><strong>TI TPS65200</strong>, live I2C <code>4-006a</code></td>
+<td>Public datasheet and HTC driver exist; no verified modern upstream driver found. Needs safe charge limits, temperature/battery-type policy, source detection, termination, fault/timer and suspend integration.</td>
+</tr>
+<tr>
+<td>Battery monitoring</td>
+<td>HTC PM8058 ADC path plus userspace battery policy</td>
+<td>Voltage/temperature/identity/calibration and low-battery shutdown require integration. Fastboot voltage readings were implausible; do not trust them as actual cell voltage.</td>
+</tr>
+<tr>
+<td>Suspend / thermal</td>
+<td>Vendor implementation and related platform work</td>
+<td>Still a separate high-risk reliability milestone. Booting does not prove safe unattended charging, suspend or battery life.</td>
+</tr>
+<tr>
+<td>Adreno 220</td>
+<td>Published hardware and working Android graphics stack</td>
+<td>Mesa Freedreno supports the A2xx family. Need compatible GPU kernel interfaces, firmware, clocks and memory management. No Vulkan capability should be expected.</td>
+</tr>
+<tr>
+<td>Display controller</td>
+<td><strong>MDP4 + MIPI-DSI command mode</strong>, confirmed in the actual boot log</td>
+<td>Upstream MDP4/DSI is a foundation, not demonstrated support for this old command-mode path. CPU-rendered pixels still need active transfers to the panel.</td>
+</tr>
+<tr>
+<td>LCD</td>
+<td><strong>540x960 Sharp/Novatek</strong>, <code>PANEL_ID_SHR_SHARP_NT</code></td>
+<td>Needs panel commands, power/reset timing, DSI PHY/controller integration, TE/refresh and backlight. Not interchangeable with the TouchPad's LVDS display.</td>
+</tr>
+<tr>
+<td>Framebuffer handover</td>
+<td>HBOOT can display its logo</td>
+<td><code>simplefb</code>/<code>simpledrm</code> only helps if firmware leaves genuine scanout from a known RAM buffer. A logo retained in panel memory is not evidence that Linux can refresh it.</td>
+</tr>
+<tr>
+<td>Touch</td>
+<td><strong>Atmel QT602240/maXTouch</strong>, live <code>10-004a</code></td>
+<td>Upstream <code>atmel_mxt_ts</code> exists. Verify exact compatibility, configuration, IRQ/reset, supplies, orientation and calibration.</td>
+</tr>
+<tr>
+<td>Wi-Fi</td>
+<td><strong>Broadcom BCM4329</strong>, live SDIO <strong><code>02d0:4329</code></strong>, three functions; stock module <code>bcm4329</code>, bus driver <code>bcmsdh_sdmmc</code></td>
+<td>Current upstream <strong>brcmfmac explicitly supports BCM4329</strong>. Remaining work includes SDIO/power/clock/IRQ, compatible device firmware and board-specific NVRAM. No mainline network test performed.</td>
+</tr>
+<tr>
+<td>Wi-Fi controller</td>
+<td>Live <code>mmc2/device</code> maps to <strong><code>msm_sdcc.4</code> / SDC4</strong></td>
+<td>Linux host numbering is not a stable DT identifier. Translate the controller and board resources rather than hardcoding <code>mmc2</code>.</td>
+</tr>
+<tr>
+<td>Bluetooth</td>
+<td>Live rfkill name <code>bcm4329</code>; vendor UART/GPIO implementation and BCM4329 patch file</td>
+<td>Exact running controller revision not obtained. Need UART transport, patch loading, shared clock, shutdown/reset and wake signals. Pairing/audio untested.</td>
+</tr>
+<tr>
+<td>Audio</td>
+<td>AIC3254 path on live <code>spi0.0</code>, TPA2051D3 amplifier at <code>4-0070</code>, Qualcomm Q6/DSP</td>
+<td>Needs compatible machine routing, codec/amp support, DSP loading, clocks and configuration. ALSA framework presence does not provide complete playback/microphone support.</td>
+</tr>
+<tr>
+<td>Modem / GNSS</td>
+<td>Qualcomm remote processors, separate radio and ADSP firmware; legacy HTC RIL/RPC libraries</td>
+<td>No demonstrated mainline telephony or GNSS path for this phone. Defer for the intended UI/voice appliance.</td>
+</tr>
+<tr>
+<td>Accelerometer</td>
+<td>BMA250 identified in vendor MPU stack</td>
+<td>Upstream BMA250 support exists in <code>bma180.c</code>; auxiliary-bus access, orientation and IRQ require validation.</td>
+</tr>
+<tr>
+<td>Gyro</td>
+<td>MPU3050, live I2C <code>11-0068</code></td>
+<td>Upstream MPU3050 driver exists. Board integration and actual readings untested.</td>
+</tr>
+<tr>
+<td>Compass</td>
+<td>AK8975 identified in vendor MPU stack</td>
+<td>Upstream <code>ak8975.c</code> exists. Verify access behind the MPU, supplies and orientation.</td>
+</tr>
+<tr>
+<td>Light / proximity</td>
+<td>ISL29029, live <code>11-0045</code>; corresponding input names</td>
+<td>Exact upstream compatibility remains to be established. Similar sensor names are not enough.</td>
+</tr>
+<tr>
+<td>Front camera</td>
+<td>Live attribute reports <strong>Samsung s5k6aafx 1M</strong>; registered candidates at <code>1-002d</code> and <code>1-003c</code></td>
+<td>Not a count of physical cameras. Sensor, CSI/VFE and userspace integration needed; capture untested.</td>
+</tr>
+<tr>
+<td>Main / stereo cameras</td>
+<td>Live attribute reports <strong>Lite-on qs_s5k4e1 5M</strong>; I2C <code>1-0020</code>; stereo path <code>sp3d_spi</code> at <code>spi2.0</code></td>
+<td>Complete stereo module internals remain unresolved. Significant porting; not needed for the target use case.</td>
+</tr>
+<tr>
+<td>MHL</td>
+<td>SII9234 registered at live <code>4-0039</code></td>
+<td>External display operation untested; defer.</td>
+</tr>
+<tr>
+<td>Buttons / LEDs / haptics</td>
+<td>Physical keys and vibration observed; vendor GPIO definitions available</td>
+<td>Standard frameworks exist, but exact wiring and controller behavior still need consolidation.</td>
+</tr>
+<tr>
+<td>Stereoscopic 3D</td>
+<td>HTC display barrier and stereo-camera controls</td>
+<td>Defer. Ordinary 2D operation should be the first display target.</td>
+</tr>
+</tbody>
+</table></div>
+<p>No modern-kernel support row above means "proven on this EVO 3D."</p>
+<h2 id="wi-fi-what-is-known-precisely">Wi-Fi: what is known precisely</h2>
+<p>The driver module and the device firmware are different:</p>
+<pre><code class="language-text">Linux host driver -&gt; SDIO -&gt; BCM4329 running device firmware
+</code></pre>
+<ul>
+<li>The stock module declares <strong>GPL v2</strong>, with matching driver-family source
+  publicly available. A compiled <code>.ko</code> is not automatically a proprietary blob.</li>
+<li>Stock device firmware is <code>/system/etc/firmware/fw_bcm4329.bin</code> (265,720 bytes);
+  an AP/STA alternative is <code>fw_bcm4329_apsta.bin</code> (266,008 bytes).</li>
+<li>The module refers to <strong><code>/proc/calibration</code></strong> for NVRAM. The node exists, but
+  its contents were deliberately not collected in the hardware inventory.</li>
+<li>HTC's board code supplies shutdown, out-of-band IRQ and a shared
+  Wi-Fi/Bluetooth sleep-clock path. Its legacy labels include IRQ GPIO 46,
+  shutdown GPIO 96 and PM8058 sleep-clock GPIO 38. These are source-reference
+  numbers, not commands to apply to modern global GPIO numbering.</li>
+<li>Current brcmfmac contains BCM4329 firmware selection and the
+  <code>brcm,bcm4329-fmac</code> DT binding.</li>
+<li><strong>Not established:</strong> exact silicon revision, compatibility of the stock
+  firmware with current brcmfmac, NVRAM adaptation, network throughput or
+  suspend/wake reliability.</li>
+</ul>
+<p>Preserve original NVRAM privately before a port needs it. It may contain a
+unique MAC address and RF/board settings; do not use another phone's calibration
+or publish unique data.</p>
+<h2 id="where-binary-dependencies-are-involved">Where binary dependencies are involved</h2>
+<p>Binary firmware runs inside a device/remote processor. Android userspace
+libraries execute on the application CPU and depend on Android ABIs. Board
+configuration/calibration is a third category. These are not interchangeable.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Category</th>
+<th>Examples in the stock design</th>
+<th>Implication</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Wi-Fi firmware</td>
+<td><code>fw_bcm4329.bin</code>, <code>fw_bcm4329_apsta.bin</code></td>
+<td>Open host driver still needs compatible firmware and NVRAM.</td>
+</tr>
+<tr>
+<td>Bluetooth patchram</td>
+<td><code>BCM4329B1_002.002.023.0589.0632.hcd</code></td>
+<td>Filename indicates intended controller family/revision, not a live revision query.</td>
+</tr>
+<tr>
+<td>GPU microcode</td>
+<td><code>leia_pfp_470.fw</code>, <code>leia_pm4_470.fw</code></td>
+<td>Separate from Mesa and Android EGL/GLES; modern-loader compatibility untested.</td>
+</tr>
+<tr>
+<td>Video engine</td>
+<td><code>vidc_1080p.fw</code> plus Android OMX components</td>
+<td>Hardware decoding is independent of 3D rendering.</td>
+</tr>
+<tr>
+<td>Modem / Q6</td>
+<td><code>MODEM.MDT</code> / <code>.B*</code>, Q6 segments in the radio partition</td>
+<td>Stock mounts radio at <code>/vendor/firmware/misc</code> and creates firmware links. Not all blobs are in <code>/system</code>.</td>
+</tr>
+<tr>
+<td>Audio DSP</td>
+<td><code>Q6.MDT</code> / <code>.B*</code> in the ADSP partition</td>
+<td>Stock mounts ADSP at <code>/vendor/firmware/adsp</code>. Modern remoteproc/RPC integration is a separate task.</td>
+</tr>
+<tr>
+<td>Audio data</td>
+<td>Rogers/default ACDB files, AIC3254 CSV tables, CodecDSPID configuration</td>
+<td>Calibration and routing need understanding; copying tables does not create an ALSA machine driver.</td>
+</tr>
+<tr>
+<td>Android GPU libraries</td>
+<td><code>libEGL_adreno200.so</code>, GLES libraries, <code>libgsl.so</code></td>
+<td>Android/vendor userspace implementation; not directly usable as ordinary desktop Mesa. The filename does not change the chip's identity from Adreno 220 to 200.</td>
+</tr>
+<tr>
+<td>Camera, RIL, GPS, sensors</td>
+<td>Vendor HALs and companion libraries</td>
+<td>Android ABI/routing dependencies. Mainline drivers may replace portions rather than reuse these binaries.</td>
+</tr>
+<tr>
+<td>Battery policy</td>
+<td><code>/system/bin/htcbatt</code> and HTC kernel interfaces</td>
+<td>Charging/battery behavior is not entirely in the charger driver.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Presence of an ELF file does not establish that its implementation is
+closed-source. Source availability and redistribution licenses need checking
+independently. Firmware and private recovery material are not hosted here.</p>
+<h2 id="is-a-modern-linux-port-worthwhile">Is a modern Linux port worthwhile?</h2>
+<h3 id="assessment-in-december-2026">Assessment in December 2026</h3>
+<p><strong>For a useful appliance, defer. For a driver-development hobby, plausible.</strong>
+The evidence is sufficient to start; it is not sufficient to predict a stable
+networked, charging touch device with a small amount of DT work.</p>
+<p>The missing DT would be <strong>reconstructed from legacy C board files</strong>, not simply
+exported from Android. Missing driver behavior, initialization sequences and
+safety policy cannot be expressed away by adding properties.</p>
+<p>Priority order:</p>
+<ol>
+<li>Preserve the working stock image, recovery and bootloader access.</li>
+<li>Boot a minimal kernel/initramfs from RAM with correct reservations and
+   useful early/persistent logs. Do not write to eMMC initially.</li>
+<li>Get reliable USB device-mode serial/network access.</li>
+<li>Establish battery/thermal measurements and a safe bounded-test power plan.</li>
+<li>Add display refresh, backlight and touch.</li>
+<li>Add Wi-Fi, then validate sustained networking and power behavior.</li>
+<li>Add safe charging and suspend before considering unattended operation.</li>
+<li>Only then assess microphone/speaker operation, wake-word processing and OTG.</li>
+</ol>
+<p>A degraded battery or unreliable eMMC could make the project poor value
+regardless of upstream progress. Android 4.0.3 is also obsolete: use trusted,
+isolated networks and avoid sensitive accounts.</p>
+<h3 id="what-a-year-might-buy">What a year might buy</h3>
+<p>The best dependency to watch is the HP TouchPad's <strong>APQ8060/MSM8x60</strong> work.
+Progress could reduce the burden of USB, storage, clocks, interconnects,
+CPU/GPU/DSP and power-domain bring-up. Upstream review may turn large
+experimental branches into smaller, maintained driver dependencies.</p>
+<p>That is a possibility, not a promised schedule. The EVO 3D's exact command-mode
+panel, TPS65200/ADC integration, audio routing and board DTS still need a
+device-specific owner. A tablet's LVDS display or different charger is not
+proof that this phone's display/charging is solved.</p>
+<h3 id="reassessment-checklist-for-a-future-agent">Reassessment checklist for a future agent</h3>
+<p>Start from this dated evidence, not an assumption that all "Scorpion" devices
+share a working BSP. Produce a new go/no-go table before proposing flashes:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Requirement</th>
+<th>Evidence to seek next time</th>
+<th>Acceptance target</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Shared SoC support</td>
+<td>Actual merged commits/releases and maintained MSM8x60 branches/configs</td>
+<td>Repeatable minimal boot; known required out-of-tree patches</td>
+</tr>
+<tr>
+<td>USB device mode</td>
+<td>CI/PHY/regulator/reset support on this generation</td>
+<td>Repeated reliable enumeration and stable serial/network transfers</td>
+</tr>
+<tr>
+<td>OTG, if needed</td>
+<td>Host role, VBUS regulator/current limits and board wiring</td>
+<td>Actual peripheral operation without unsafe backfeed or power assumptions</td>
+</tr>
+<tr>
+<td>Display</td>
+<td>MDP4 plus <strong>DSI command mode</strong>, correct PHY and Sharp/Novatek panel</td>
+<td>Demonstrably changing pixels, backlight control and continued refresh; a static HBOOT logo does not count</td>
+</tr>
+<tr>
+<td>Touch</td>
+<td>Actual maXTouch chip compatibility and board configuration</td>
+<td>Correct coordinates/orientation and sustained input</td>
+</tr>
+<tr>
+<td>Wi-Fi</td>
+<td>BCM4329 brcmfmac firmware/NVRAM compatibility and SDC4 integration</td>
+<td>Association, traffic, reconnect and wake tests; driver probe alone does not count</td>
+</tr>
+<tr>
+<td>Power</td>
+<td>TPS65200 plus PM8058 ADC, battery ID, thermal and shutdown policy</td>
+<td>Validated safe operation under load, disconnects, faults and relevant sleep states</td>
+</tr>
+<tr>
+<td>Voice, optional</td>
+<td>Microphone/playback routes and Q6 firmware support</td>
+<td>Real recorded speech and audible playback; avoid treating nonzero samples as success</td>
+</tr>
+<tr>
+<td>Hardware health</td>
+<td>Repeat readback, battery condition and power stability</td>
+<td>No recurring corruption or unexplained shutdowns</td>
+</tr>
+<tr>
+<td>Software viability</td>
+<td>Current ARMv7 userspace/kernel requirements and project activity</td>
+<td>A maintained or intentionally bounded stack, not just an old demo</td>
+</tr>
+</tbody>
+</table></div>
+<p>Do not reset, relock, flash, root or change power-control registers merely to
+perform a desk reassessment. Separate firmware/update authorization from
+research. Hardware validation requires explicit owner involvement.</p>
+<h2 id="related-projects-useful-with-limits">Related projects: useful, with limits</h2>
+<ul>
+<li><strong><a href="https://github.com/shr-distribution/linux/tree/tenderloin/6.18/upstream-patches">HP TouchPad MSM8x60 work</a></strong>: closest SoC-family reference. The
+  developer explicitly described Claude Code assistance in a
+  <a href="https://github.com/msm8227-mainline/linux/issues/5">primary-source post</a>. Device-specific success is not
+  equivalent to upstream support for all family members.</li>
+<li><strong><a href="https://github.com/tmzt/linux-stable-msm-dtsi">HTC EVO Shift 4G / Speedy Linux 6.12</a></strong>:
+  the <a href="https://tmzt.dev/blog/a-modern-port-of-linux-to-a-ten-year-old-qwerty-phone/">author's account</a> explicitly describes Claude-assisted
+  bring-up and remaining shutdown/power-management problems. Different SoC.</li>
+<li><strong><a href="https://linux-msm.github.io/mainline-status/soc/msm8x60">MSM8x60 status tracker</a></strong>: useful overview, not a vendor roadmap.
+  Its pending claims were <a href="https://github.com/linux-msm/mainline-status/commit/d520302f08755d7fe6a31188d074ad281b3ad2d9">added in May 2026</a> based on the
+  contributor's TouchPad kernel. Qualcomm-associated maintainers participated
+  in tracking/review; no Qualcomm commitment to finish EVO 3D support was found.</li>
+<li>There were real 2026 submissions, including <a href="https://lwn.net/Articles/1076462/">interconnect support</a> and
+  <a href="https://lwn.net/Articles/1075458/">LPASS clock work</a>. A submission is not proof of merge.</li>
+<li>The TouchPad <a href="https://github.com/shr-distribution/linux/commits/tenderloin/linux-next/">linux-next branch</a> had a December 7, 2026 build
+  cleanup commit; that establishes some recent attention, not a large hardware
+  milestone. Recheck authorship, dates, tests and actual code on the next visit.</li>
+</ul>
+<h2 id="other-useful-routes-today">Other useful routes today</h2>
+<ul>
+<li><strong>Stock Android thin client:</strong> compatible VNC/RDP or historical XServer XSDL;
+  applications run on a server while Android manages hardware and charging.</li>
+<li><strong>Android voice client:</strong> a small legacy-compatible recording/playback app
+  with server-side recognition and optional server-side wake word. Contemporary
+  Home Assistant Android applications do not necessarily support ICS.</li>
+<li><strong>Vendor-kernel Linux userspace/chroot:</strong> plausible for selected software;
+  root is not automatically provided by an unlocked bootloader. Android audio
+  and power services remain important, and the 3.0 kernel limits userspace.</li>
+<li><strong>Vendor-kernel framebuffer/Xorg:</strong> recovery proves that display/input can
+  work without Android's normal framework. Xorg acceleration is not established.
+  A historical KGSL-DRM shim exists, but exact Mesa/libdrm compatibility needs
+  investigation.</li>
+</ul>
+<p>Modern Home Assistant server deployment is not the target: official 32-bit
+architecture support ended in 2025. Lightweight clients/satellites are a
+different question. CPU architecture cannot be upgraded to ARM64 by software,
+and Adreno 220 will not acquire modern Vulkan support.</p>
+<h2 id="rom-and-source-preservation">ROM and source preservation</h2>
+<p>The private owner archive retains firmware, the original unlock attachment,
+pre-repair backups, checksums, investigation records and kernel-source history.
+This public page deliberately excludes raw logs, unique identifiers,
+calibration and token material.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Material</th>
+<th>Status at archive time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Original Rogers 3.28.631.1 signed RUU</td>
+<td>Retained privately; ZIP CRCs and published MD5 checked; later successfully used for full restoration</td>
+</tr>
+<tr>
+<td>Original HTC unlock attachment</td>
+<td>Privately backed up; reaccepted by this phone; no token data or token hash published</td>
+</tr>
+<tr>
+<td>HTC GPL source</td>
+<td>HTCdev's exact release link found, but it now redirects to a generic homepage. Preserved the <a href="https://github.com/Coolexe/shooteru-ics-crc-3.0.16-e733189/commit/a64dea85699f46199387c4be58505a47a97cbb5d">original full import</a> at commit <code>a64dea85699f46199387c4be58505a47a97cbb5d</code> and full history from the <a href="https://github.com/Coolexe/shooteru-ics-crc-3.0.16-e733189">Coolexe source mirror</a>; not claimed byte-identical to the retired HTC ZIP</td>
+</tr>
+<tr>
+<td>Community kernel used for research</td>
+<td><a href="https://github.com/DogukanErgun/android_kernel_shooter">Vendor-derived EVO 3D kernel</a>; 3.0.101 branch is a reference, not the exact restored 3.0.16 binary</td>
+</tr>
+<tr>
+<td>KingCobra3D-ICS 1.6</td>
+<td><strong>Binary not recovered.</strong> Original AndroidFileHost URL returns 404, Goo.im no longer resolves, preservation-index search found no copy. Preserve the <a href="https://xdaforums.com/t/rom-jul-6-kingcobra3d-ics-1-6-3-28-631-1-4-0-3-sense-3-6-aosp-aroma.1647674/">XDA thread</a>, original links and published MD5 <code>7f30135c99b974552de585df77eb3059</code>; do not claim installed or archived</td>
+</tr>
+<tr>
+<td>Historical HTC Unbricking Project</td>
+<td><a href="https://github.com/dexter93/HTC-Unbricking-Project">Original developer's archive</a> retained; supplied GSM HBOOT 1.49 image is not the restored 1.53 version</td>
+</tr>
+</tbody>
+</table></div>
+<p>Original Rogers archive identifiers:</p>
+<pre><code class="language-text">RUU_SHOOTER_U_ICS_35_S_Rogers_WWE_3.28.631.1_Radio_11.77.3504.00U_11.25.3504.06_M_release_262715_signed.zip
+Bytes:   466297035
+MD5:     4fea393771229a7b4254d38399fa6910
+SHA-256: b797c136cc6719255908094777cf9e123124bb80e3c0308c808561f979b181fa
+</code></pre>
+<p>The historical MD5 is an additional download-matching check, not an
+authentication guarantee or a substitute for source provenance.</p>
+<h2 id="key-source-links">Key source links</h2>
+<ul>
+<li><a href="https://www.htcdev.com/devcenter/downloads">HTCdev download catalog</a> (filter EVO 3D / Rogers).</li>
+<li><a href="http://dl4.htc.com/RomCode/Source_and_Binaries/shooteru-ics-crc-3.0.16-e733189.zip">Historical HTC source ZIP URL</a> (retired download; redirects to
+  generic HTML, not a usable source archive as of this assessment).</li>
+<li><a href="https://github.com/DogukanErgun/android_kernel_shooter/blob/cm-12.0/arch/arm/mach-msm/board-shooter_u.c">Vendor-derived GSM board source</a>, <a href="https://github.com/DogukanErgun/android_kernel_shooter/blob/cm-12.0/arch/arm/mach-msm/board-shooter.h">GPIO definitions</a>,
+  <a href="https://github.com/DogukanErgun/android_kernel_shooter/blob/cm-12.0/arch/arm/mach-msm/board-shooter-wifi.c">shared Wi-Fi code</a>, <a href="https://github.com/DogukanErgun/android_kernel_shooter/blob/cm-12.0/arch/arm/mach-msm/board-shooter-mmc.c">SDIO/power code</a>,
+  <a href="https://github.com/DogukanErgun/android_kernel_shooter/blob/cm-12.0/arch/arm/mach-msm/board-shooter-rfkill.c">Bluetooth rfkill code</a>.</li>
+<li><a href="https://www.ti.com/lit/ds/symlink/tps65200.pdf">TPS65200 datasheet</a>, <a href="https://github.com/DogukanErgun/android_kernel_shooter/blob/cm-12.0/drivers/i2c/chips/tps65200.c">HTC charger driver</a>,
+  <a href="https://github.com/DogukanErgun/android_kernel_shooter/blob/cm-12.0/arch/arm/mach-msm/htc_battery_8x60.c">HTC battery-management implementation</a>.</li>
+<li><a href="https://github.com/torvalds/linux/blob/master/arch/arm/boot/dts/qcom/qcom-msm8660.dtsi">Current upstream MSM8660 DTSI</a>, <a href="https://github.com/torvalds/linux/blob/master/Documentation/devicetree/bindings/net/wireless/brcm,bcm4329-fmac.yaml">BCM4329 FullMAC binding</a>,
+  <a href="https://github.com/torvalds/linux/blob/master/drivers/net/wireless/broadcom/brcm80211/brcmfmac/sdio.c">brcmfmac SDIO firmware selection</a>,
+  <a href="https://github.com/torvalds/linux/blob/master/drivers/input/touchscreen/atmel_mxt_ts.c">Atmel maXTouch driver</a>.</li>
+<li><a href="https://github.com/torvalds/linux/blob/master/Documentation/devicetree/bindings/display/msm/mdp4.yaml">MDP4 binding</a>, <a href="https://github.com/torvalds/linux/blob/master/Documentation/devicetree/bindings/display/simple-framebuffer.yaml">simple-framebuffer requirements</a>,
+  <a href="https://docs.mesa3d.org/drivers/freedreno.html">Mesa Freedreno documentation</a>.</li>
+<li><a href="https://xdaforums.com/t/rom-jul-6-kingcobra3d-ics-1-6-3-28-631-1-4-0-3-sense-3-6-aosp-aroma.1647674/">KingCobra3D-ICS discussion and original download metadata</a>.</li>
+<li><a href="https://twrp.me/htc/htcevo3dgsm.html">Official GSM EVO 3D TWRP page</a>. Modern Android ROM "device trees"
+  are build configurations; they are not automatically mainline Linux DTS files.</li>
+</ul>
+    </article>
+    <footer><p>Evidence-backed notes, not a supported firmware release.
+      <a href="https://github.com/rggammon/rggammon.github.io/tree/master/htcevo3d">Edit history and source</a></p></footer>
+  </main>
+</body>
+</html>
