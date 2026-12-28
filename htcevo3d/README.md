@@ -360,7 +360,7 @@ authentication guarantee or a substitute for source provenance.
 
 ## Preserved public datasheets
 
-Collected December 28, 2026: **13 PDFs, 709 pages (about 15 MB)**, preserved in
+Collected December 28, 2026: **14 PDFs, 783 pages (about 16 MB)**, preserved in
 the owner's private archive with source URLs, revisions, sizes and SHA-256
 hashes. Page counts include publisher covers and package addenda.
 The links below point to public source hosts; this site does not rehost PDFs
@@ -378,14 +378,48 @@ markings.
 | MPU-3050 gyro | [Product specification, 47 pages](https://www.glynstore.com/content/docs/invensense/PS-MPU-3000A.pdf); [register reference, 23 pages](https://www.glynstore.com/content/docs/invensense/RM-MPU-3000A.pdf) | InvenSense documents publicly served by distributor GLYN; legacy restrictive markings remain. |
 | AK8975 compass | [AK8975/AK8975C datasheet, 34 pages](https://www.makerguides.com/wp-content/uploads/2024/11/AK8975-datasheet.pdf) | Public mirror; historical AKM URL returned 404. Exact package suffix on the phone is unconfirmed. |
 | ISL29029 light/proximity | [Renesas/Intersil datasheet, 16 pages](https://www.renesas.com/en/document/dst/isl29029-datasheet) | Exact identified part, not a similarly named substitute. |
+| S5K6AAFX front-camera family | [Samsung technical datasheet via BDTIC, 74 pages](https://www.bdtic.com/DataSheet/SAMSUNG/S5K6AAFX13.pdf) | EVT3.2-R03 sensor/ISP-family reference. Not HTC module wiring, rear stereo documentation or a verified match for the phone's sensor firmware revision. Initial default curl requests returned 403; a normal browser-compatible request succeeded. |
 | MSM8x60 / APQ8060 | [Qualcomm product brief, 2 pages](https://www.qualcomm.com/content/dam/qcomm-martech/dm-assets/documents/Snapdragon_8x60_Product_Brief_June_2011.pdf) | Family feature summary only, **not a register-level TRM or an EVO 3D board manual**. |
 
-**Still missing:** a verified public Qualcomm programming manual and full
-PM8058/PM8901 datasheets; the exact Sharp/Novatek panel/controller documentation;
-verified SiI9234 and camera/stereo-module documents; and an exact Hynix eMMC
-part number. A public S5K6AAFX family PDF candidate was found but returned
-HTTP 403 and was not retrieved. Nearby part numbers from search aggregators
-were not treated as matches.
+**Remaining gaps, distinguished:**
+
+- **Known parts, missing verified manuals:** a full Qualcomm programming manual,
+  PM8058/PM8901 datasheets and an exact SiI9234 datasheet. SiI9234 already has an
+  [upstream DRM bridge driver](https://github.com/torvalds/linux/blob/master/drivers/gpu/drm/bridge/sii9234.c);
+  missing a PDF is not the same as missing driver support or proven EVO support.
+- **Unresolved exact identities and documentation:** the Sharp module/Novatek
+  controller model and Hynix commercial part number. No matched display
+  datasheet has been verified; it is not established that the right manual is
+  publicly available once the part is identified.
+- **Incomplete module documentation:** the front-camera sensor-family manual
+  is now preserved, but exact HTC module wiring/firmware and rear stereo-module
+  and bridge documents remain unresolved.
+
+### Display documentation: useful leads, not identifications
+
+There are separate documents to seek: a **Sharp module specification**
+(connector, power and physical/optical behavior) and a **Novatek controller
+manual** (commands, registers and memory behavior). We do not yet have a
+verified commercial part number and matched manual for either.
+
+The [upstream NT35560 driver](https://github.com/torvalds/linux/blob/master/drivers/gpu/drm/panel/panel-novatek-nt35560.c)
+uses extended PWM unlock/page commands also present in HTC's selected Sharp
+sequence. This is useful porting/reference code, **not proof that this phone
+uses NT35560**: that driver's described Sony panels are 480 pixels wide,
+unlike this phone's 540-pixel panel.
+
+A secondary [Sharp LS043T1LX01A listing](https://www.panelook.com/LS043T1LX01A_Sharp_4.3_LCM_overview_21740.html)
+describes a 4.3-inch qHD module with NT35565, but no connection to this phone was
+established; its indexed listing reports zero datasheet files. It is a search
+lead only. Likewise, a generic `NT35510` comment elsewhere in HTC's multi-panel
+source is not a reliable identification of this panel.
+
+The next targeted evidence would be existing teardown/replacement-flex photos,
+or a carefully implemented ID read through the working driver. ID responses
+may still identify only a vendor/module code. The preserved HTC initialization
+sequence, power ordering and DSI settings are already useful even without the
+exact manual; no new phone access or hardware-register experiment was performed
+for this documentation follow-up.
 
 This improves the reference collection, not the demonstrated Linux support.
 Board wiring, initialization, firmware interfaces and safe power policy still

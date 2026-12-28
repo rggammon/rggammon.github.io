@@ -58,7 +58,10 @@ charging are separate board-level questions.</p>
 <li><a href="#related-projects-useful-with-limits">Related projects: useful, with limits</a></li>
 <li><a href="#other-useful-routes-today">Other useful routes today</a></li>
 <li><a href="#rom-and-source-preservation">ROM and source preservation</a></li>
-<li><a href="#preserved-public-datasheets">Preserved public datasheets</a></li>
+<li><a href="#preserved-public-datasheets">Preserved public datasheets</a><ul>
+<li><a href="#display-documentation-useful-leads-not-identifications">Display documentation: useful leads, not identifications</a></li>
+</ul>
+</li>
 <li><a href="#key-source-links">Key source links</a></li>
 </ul>
 </li>
@@ -678,7 +681,7 @@ SHA-256: b797c136cc6719255908094777cf9e123124bb80e3c0308c808561f979b181fa
 <p>The historical MD5 is an additional download-matching check, not an
 authentication guarantee or a substitute for source provenance.</p>
 <h2 id="preserved-public-datasheets">Preserved public datasheets</h2>
-<p>Collected December 28, 2026: <strong>13 PDFs, 709 pages (about 15 MB)</strong>, preserved in
+<p>Collected December 28, 2026: <strong>14 PDFs, 783 pages (about 16 MB)</strong>, preserved in
 the owner's private archive with source URLs, revisions, sizes and SHA-256
 hashes. Page counts include publisher covers and package addenda.
 The links below point to public source hosts; this site does not rehost PDFs
@@ -739,18 +742,52 @@ markings.</p>
 <td>Exact identified part, not a similarly named substitute.</td>
 </tr>
 <tr>
+<td>S5K6AAFX front-camera family</td>
+<td><a href="https://www.bdtic.com/DataSheet/SAMSUNG/S5K6AAFX13.pdf">Samsung technical datasheet via BDTIC, 74 pages</a></td>
+<td>EVT3.2-R03 sensor/ISP-family reference. Not HTC module wiring, rear stereo documentation or a verified match for the phone's sensor firmware revision. Initial default curl requests returned 403; a normal browser-compatible request succeeded.</td>
+</tr>
+<tr>
 <td>MSM8x60 / APQ8060</td>
 <td><a href="https://www.qualcomm.com/content/dam/qcomm-martech/dm-assets/documents/Snapdragon_8x60_Product_Brief_June_2011.pdf">Qualcomm product brief, 2 pages</a></td>
 <td>Family feature summary only, <strong>not a register-level TRM or an EVO 3D board manual</strong>.</td>
 </tr>
 </tbody>
 </table></div>
-<p><strong>Still missing:</strong> a verified public Qualcomm programming manual and full
-PM8058/PM8901 datasheets; the exact Sharp/Novatek panel/controller documentation;
-verified SiI9234 and camera/stereo-module documents; and an exact Hynix eMMC
-part number. A public S5K6AAFX family PDF candidate was found but returned
-HTTP 403 and was not retrieved. Nearby part numbers from search aggregators
-were not treated as matches.</p>
+<p><strong>Remaining gaps, distinguished:</strong></p>
+<ul>
+<li><strong>Known parts, missing verified manuals:</strong> a full Qualcomm programming manual,
+  PM8058/PM8901 datasheets and an exact SiI9234 datasheet. SiI9234 already has an
+  <a href="https://github.com/torvalds/linux/blob/master/drivers/gpu/drm/bridge/sii9234.c">upstream DRM bridge driver</a>;
+  missing a PDF is not the same as missing driver support or proven EVO support.</li>
+<li><strong>Unresolved exact identities and documentation:</strong> the Sharp module/Novatek
+  controller model and Hynix commercial part number. No matched display
+  datasheet has been verified; it is not established that the right manual is
+  publicly available once the part is identified.</li>
+<li><strong>Incomplete module documentation:</strong> the front-camera sensor-family manual
+  is now preserved, but exact HTC module wiring/firmware and rear stereo-module
+  and bridge documents remain unresolved.</li>
+</ul>
+<h3 id="display-documentation-useful-leads-not-identifications">Display documentation: useful leads, not identifications</h3>
+<p>There are separate documents to seek: a <strong>Sharp module specification</strong>
+(connector, power and physical/optical behavior) and a <strong>Novatek controller
+manual</strong> (commands, registers and memory behavior). We do not yet have a
+verified commercial part number and matched manual for either.</p>
+<p>The <a href="https://github.com/torvalds/linux/blob/master/drivers/gpu/drm/panel/panel-novatek-nt35560.c">upstream NT35560 driver</a>
+uses extended PWM unlock/page commands also present in HTC's selected Sharp
+sequence. This is useful porting/reference code, <strong>not proof that this phone
+uses NT35560</strong>: that driver's described Sony panels are 480 pixels wide,
+unlike this phone's 540-pixel panel.</p>
+<p>A secondary <a href="https://www.panelook.com/LS043T1LX01A_Sharp_4.3_LCM_overview_21740.html">Sharp LS043T1LX01A listing</a>
+describes a 4.3-inch qHD module with NT35565, but no connection to this phone was
+established; its indexed listing reports zero datasheet files. It is a search
+lead only. Likewise, a generic <code>NT35510</code> comment elsewhere in HTC's multi-panel
+source is not a reliable identification of this panel.</p>
+<p>The next targeted evidence would be existing teardown/replacement-flex photos,
+or a carefully implemented ID read through the working driver. ID responses
+may still identify only a vendor/module code. The preserved HTC initialization
+sequence, power ordering and DSI settings are already useful even without the
+exact manual; no new phone access or hardware-register experiment was performed
+for this documentation follow-up.</p>
 <p>This improves the reference collection, not the demonstrated Linux support.
 Board wiring, initialization, firmware interfaces and safe power policy still
 need integration and testing.</p>
