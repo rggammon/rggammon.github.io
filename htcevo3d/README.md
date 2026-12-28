@@ -389,12 +389,45 @@ longer resolve, and an exact Wayback binary lookup found no successful copy.
 An [official GSM MIUI v4 2.7.18 announcement](https://xdaforums.com/t/official-miui-v4-announced.1778155/)
 preserves a Xiaomi CDN URL, but it returned HTTP 403 to the download clients.
 A 3.2.22 rehost listing uses an HTTP download link. An HTTPS probe of that server
-failed certificate/hostname validation; verification was not disabled, and the
-original HTTP download remains unverified. The original
+failed certificate/hostname validation; verification was not disabled. The
+owner then followed the original HTTP link and observed a redirect to
+`miui_X515M_3.2.22_6475341568_4.0.zip` on Xiaomi's CDN, which returned an Akamai
+Access Denied page. This establishes where retrieval failed, not whether the
+asset has been deleted. The original
 [MIUI v5 3.5.24 post](https://xiaomi.eu/community/threads/3-5-24.20564/)
 also points to the dead MIUI Android file host. **No verified MIUI binary was
 recovered**, rather than assuming a surviving web listing is a working download.
 An old SD card or personal download backup may be the best remaining lead.
+
+### Related MiCode MIUI porting project
+
+[MiCode/patchrom-x515m](https://github.com/MiCode/patchrom-x515m) is directly
+related: its
+[pinned ICS build properties](https://github.com/MiCode/patchrom-x515m/blob/be4db9a2b8d5c05dedbc31aad432cb381326da37/other/build.prop)
+identify **GSM `shooteru`, Android 4.0.3 and HTC Asia WWE 3.28.707.1**.
+That is the same hardware family, not the exact Rogers carrier image.
+
+It preserves device-specific framework/app patches, overlays and stock
+boot/system inputs. The
+[matching ICS manifest](https://github.com/MiCode/patchrom/blob/766337559d442e4e87518e4071b32c5eea8da564/default.xml)
+explicitly includes the x515m project and separate shared build, Android,
+MIUI and tools repositories. Complete device-project and small manifest Git
+mirrors were preserved privately; those larger dependencies were not
+synchronized. This is **not a ready-to-flash MIUI ZIP, a fully open-source ROM,
+kernel source or a Linux DTS**.
+
+The device branch's January 2013 commit could have been reused for later weekly
+releases; it does not identify the owner's old ROM or establish a reproducible
+3.2.22 build without matching shared inputs. Do not mix it with the manifest
+repository's modern default branch.
+
+**Build-side-effect warning:** the
+[device makefile](https://github.com/MiCode/patchrom-x515m/blob/be4db9a2b8d5c05dedbc31aad432cb381326da37/makefile)
+has an after-build target that mounts the phone's SD card, removes
+`/sdcard/update.zip`, and pushes the generated ZIP via ADB. Nothing was built,
+executed or sent to the phone while preserving this project.
+
+### Other unavailable candidates
 
 [Cool ICS v18](https://xdaforums.com/t/rom-kernel-cool-sense-02-sep-cool-ics-v18-oc-linaro-tweaks-450-ram-ext4-alignment.1671369/)
 has an unreachable original download site. A 2014 CM11 AndroidFileHost listing
