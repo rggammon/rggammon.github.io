@@ -1,0 +1,672 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Nexus 5X hardware evidence, vendor and mainline Linux support, documentation gaps, and safe bring-up priorities.">
+  <link rel="canonical" href="https://ryan.gamnation.net/nexus5x/">
+  <link rel="stylesheet" href="../styles.css">
+  <title>Nexus 5X: hardware and Linux prospects</title>
+</head>
+<body>
+  <main>
+    <nav aria-label="Page links"><a href="../">Research notes</a> &middot;
+      <a href="README.md">Markdown source</a></nav>
+    <article>
+<h1 id="nexus-5x-hardware-and-linux-prospects">Nexus 5X: hardware and Linux prospects</h1>
+<p><strong>Assessed December 30, 2026. Working baseline: Google's final stock Android.
+No LineageOS installation or mainline Linux boot has been attempted on this unit.</strong></p>
+<p>This is a dated, evidence-based handoff for a Google/LG <strong>Nexus 5X</strong>, codename
+<strong>bullhead</strong>, model <strong>LGH790</strong>. It is not the Nexus 5 (<code>hammerhead</code>) or Nexus 6P
+(<code>angler</code>). Those devices' images and hardware results are not interchangeable.</p>
+<p><strong>Bottom line:</strong> this is a much better starting point than the
+<a href="../htcevo3d/">HTC EVO 3D</a>, with ARM64, an upstream board DT and an experimental
+mainline-based kernel package. It is still <strong>not a demonstrated modern-Linux
+touch appliance</strong>. Display, networking, complete power management and useful
+boot observation require more than selecting an existing DTS.</p>
+<p>This initial report does not install an OS or constitute instructions to flash
+the phone. Raw device records and firmware stay in the owner's private archive.</p>
+<h2 id="intended-use-and-evidence-labels">Intended use and evidence labels</h2>
+<p>The target is a powered network-connected appliance: an LVGL-like 2D interface
+with touch, Wi-Fi or USB networking, perhaps USB peripherals, and optionally
+speaker/microphone support for a server-backed voice satellite. Cellular,
+fingerprint, cameras, video acceleration and 3D graphics are not prerequisites.</p>
+<p>Evidence in this page is deliberately separated:</p>
+<ul>
+<li><strong>Live:</strong> queried from this actual stock phone. A driver or service name does
+  not prove a chip's revision or a successful end-to-end hardware test.</li>
+<li><strong>Vendor:</strong> described in the LG/Qualcomm-derived Android kernel. This is
+  useful wiring, command and policy evidence, not proof it works in mainline.</li>
+<li><strong>Upstream:</strong> a driver, binding or DT node exists in the checked Linux
+  source. Missing board integration can still prevent operation.</li>
+<li><strong>Related/experimental:</strong> a wiki, external patch or maintainer reports work;
+  not reproduced here.</li>
+<li><strong>Unverified:</strong> an explicit gap, not a declaration of physical impossibility.</li>
+</ul>
+<p>Stock activity has demonstrated boot, display and USB ADB communication. The
+owner used Google's built-in updater successfully through several releases.
+No Wi-Fi throughput, camera capture, microphone recording, GPU benchmark,
+OTG or suspend endurance test was performed during this inventory.</p>
+<div class="toc">
+<ul>
+<li><a href="#nexus-5x-hardware-and-linux-prospects">Nexus 5X: hardware and Linux prospects</a><ul>
+<li><a href="#intended-use-and-evidence-labels">Intended use and evidence labels</a></li>
+<li><a href="#this-unit-and-its-preserved-baseline">This unit and its preserved baseline</a><ul>
+<li><a href="#revision-discrepancy-retain-both-observations">Revision discrepancy: retain both observations</a></li>
+</ul>
+</li>
+<li><a href="#three-different-software-support-stories">Three different software support stories</a></li>
+<li><a href="#what-mainline-actually-contains">What mainline actually contains</a><ul>
+<li><a href="#what-the-experimental-package-adds">What the experimental package adds</a></li>
+</ul>
+</li>
+<li><a href="#hardware-and-support-matrix">Hardware and support matrix</a></li>
+<li><a href="#documentation-what-exists-and-what-is-missing">Documentation: what exists, and what is missing</a><ul>
+<li><a href="#binary-dependencies-and-things-not-to-overwrite-casually">Binary dependencies and things not to overwrite casually</a></li>
+</ul>
+</li>
+<li><a href="#origins-and-activity-not-a-finished-rhel-phone">Origins and activity: not a finished RHEL phone</a></li>
+<li><a href="#minimal-linux-boot-and-observation">Minimal Linux boot and observation</a><ul>
+<li><a href="#what-we-actually-checked-about-logs">What we actually checked about logs</a></li>
+</ul>
+</li>
+<li><a href="#feasibility-supportable-hard-and-outside-scope">Feasibility: supportable, hard, and outside scope</a><ul>
+<li><a href="#things-not-solved-by-software-updates">Things not solved by software updates</a></li>
+</ul>
+</li>
+<li><a href="#reassessment-checklist">Reassessment checklist</a></li>
+<li><a href="#source-map-and-private-evidence-boundary">Source map and private evidence boundary</a></li>
+</ul>
+</li>
+</ul>
+</div>
+<h2 id="this-unit-and-its-preserved-baseline">This unit and its preserved baseline</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Confirmed result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Model / board</td>
+<td>Nexus 5X, LGH790; <code>bullhead</code>; Qualcomm SoC ID 251</td>
+</tr>
+<tr>
+<td>CPU</td>
+<td>Snapdragon 808 / MSM8992: four Cortex-A53 plus two Cortex-A57 ARM64 cores</td>
+</tr>
+<tr>
+<td>Live CPU state</td>
+<td><strong>Six present and all six online</strong> on December 30. Earlier idle snapshots showed only four online; that alone was not a failed-core diagnosis.</td>
+</tr>
+<tr>
+<td>GPU</td>
+<td>Live renderer: Qualcomm <strong>Adreno 418</strong>, OpenGL ES 3.2; SurfaceFlinger reports approximately 60 Hz</td>
+</tr>
+<tr>
+<td>RAM</td>
+<td>Nominal <strong>2 GB</strong>; stock reports <code>MemTotal: 1858336 kB</code> after reservations</td>
+</tr>
+<tr>
+<td>Storage</td>
+<td>Model family has 16/32 GB eMMC 5.0. This unit's capacity and commercial part number were not established by the unprivileged query.</td>
+</tr>
+<tr>
+<td>Current Android</td>
+<td><strong>8.1.0, OPM7.181205.001</strong>, security patch <strong>2018-12-05</strong></td>
+</tr>
+<tr>
+<td>Current kernel</td>
+<td>Vendor <strong>3.10.73-g89fd15db99aa</strong></td>
+</tr>
+<tr>
+<td>Bootloader / radio</td>
+<td><strong>BHZ32c</strong> / <strong>M8994F-2.6.42.5.03</strong></td>
+</tr>
+<tr>
+<td>Security state</td>
+<td>Bootloader <strong>locked</strong>; verified-boot property <strong>green</strong>. USB debugging authorization is not bootloader unlocking.</td>
+</tr>
+<tr>
+<td>Battery</td>
+<td>Nominal 2,700 mAh internal replaceable pack; stock reports capacity and temperature. Reached 100% after charging; pack condition/capacity not independently measured.</td>
+</tr>
+<tr>
+<td>Installed alternatives</td>
+<td>None. The final Google build satisfies the checked unofficial Lineage build's firmware prerequisite, not its complete installation requirements.</td>
+</tr>
+<tr>
+<td>Native Linux testing</td>
+<td>None on this unit; no kernel, boot or recovery partition was replaced</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="revision-discrepancy-retain-both-observations">Revision discrepancy: retain both observations</h3>
+<p>Fastboot's <code>version-hardware</code> and Android's revision property report
+<strong><code>rev_1.0</code></strong>, but the running Android DT reports <strong><code>qcom,board-id = &lt;0xb64 0&gt;</code></strong>.
+The <a href="https://github.com/torvalds/linux/blob/87b69755cfd30f028f8f8822a7f1ea88036f7d88/arch/arm64/boot/dts/qcom/msm8992-lg-bullhead-rev-10.dts">upstream revision-1.0 file</a> uses <code>0xa64</code>; the
+<a href="https://github.com/torvalds/linux/blob/87b69755cfd30f028f8f8822a7f1ea88036f7d88/arch/arm64/boot/dts/qcom/msm8992-lg-bullhead-rev-101.dts">revision-1.01 file</a> uses <code>0xb64</code>.</p>
+<p>The <a href="https://wiki.nura.eco/wiki/Google_Nexus_5X_(lg-bullhead)">device wiki</a> explicitly documents this discrepancy on stock
+phones. The experimental package now offers both revisions, and its
+<a href="https://gitlab.nura.eco/nura/pmaports/-/commit/a706faf50f7d556631a01c8817ace051c2bfd635">September 2026 change</a> says revision 1.0 will not boot the
+1.01 DTS. Consequently <strong>DT selection is still a test prerequisite</strong>, not
+resolved merely by reading the Android board ID or the marketing model.</p>
+<h2 id="three-different-software-support-stories">Three different software support stories</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Stack</th>
+<th>What it provides</th>
+<th>Limits</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Final Google Android 8.1</td>
+<td>Existing vendor 3.10 kernel, Android drivers/services, firmware and phone UI</td>
+<td>Last official security patch is December 2018. "Final official" does not mean currently secure.</td>
+</tr>
+<tr>
+<td>Unofficial LineageOS 22.2 / Android 15</td>
+<td>The <a href="https://github.com/rthery/android_builds/releases/tag/22.2-20261117-UNOFFICIAL-bullhead">checked release</a> reports many functional phone features and selected kernel backports</td>
+<td>Still vendor <strong>3.10-based</strong>, with old vendor blobs/firmware. Maintainer-reported tests are not local tests. The checked release runs 64-bit-only apps; that is a build choice, not this CPU's hardware limit.</td>
+</tr>
+<tr>
+<td>Experimental native Linux</td>
+<td>Existing mainline DT and a <strong>6.16</strong> kernel package for the MSM8992/MSM8994 family</td>
+<td>Partial integration, not Android hardware support carried forward automatically; GUI, networking and safe autonomous charging not demonstrated here</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="https://wiki.lineageos.org/devices/bullhead/">Official Lineage support</a> ended with historical releases;
+the Android 15 build is a separate unofficial project. The Nexus 5X is not a
+supported <a href="https://grapheneos.org/faq#supported-devices">GrapheneOS device</a>. Neither project is being installed or
+fully evaluated by this hardware-documentation task.</p>
+<p>A Linux chroot under Android would retain Android's kernel and device services.
+That is different from booting a new kernel. A working Android VNC client is
+also different from running a native mainline display/audio stack.</p>
+<h2 id="what-mainline-actually-contains">What mainline actually contains</h2>
+<p>The source baseline inspected here is <strong>Linux v7.4</strong>, commit
+<code>87b69755cfd30f028f8f8822a7f1ea88036f7d88</code>. The linked
+<a href="https://github.com/torvalds/linux/blob/87b69755cfd30f028f8f8822a7f1ea88036f7d88/arch/arm64/boot/dts/qcom/msm8992-lg-bullhead.dtsi">Nexus DT</a> includes MSM8992, PM8994 and PMI8994 descriptions,
+memory reservations, UART, regulator configuration and enabled eMMC.
+The <a href="https://github.com/torvalds/linux/blob/87b69755cfd30f028f8f8822a7f1ea88036f7d88/arch/arm64/boot/dts/qcom/msm8992.dtsi">MSM8992 file</a> inherits the <a href="https://github.com/torvalds/linux/blob/87b69755cfd30f028f8f8822a7f1ea88036f7d88/arch/arm64/boot/dts/qcom/msm8994.dtsi">MSM8994 platform description</a>,
+removing the two extra A57 cores and adapting relevant clock/pin controllers.</p>
+<p>This includes useful GIC/timer, TLMM, clock/RPM, SPMI, I2C/SPI/UART, storage,
+USB-controller and power-domain foundations. It does <strong>not</strong> contain a complete
+Nexus 5X display/GPU, PCIe Wi-Fi, touch or sensor-hub integration.</p>
+<p>One CPU caveat is particularly important: the phone DT removes the PSCI node
+because the firmware does not support PSCI, while the inherited CPU nodes
+specify PSCI as their enable method. Historical upstream bring-up demonstrated
+one CPU. <strong>Six cores running in Android does not establish six-core mainline
+support, cpufreq, thermal control or suspend.</strong></p>
+<h3 id="what-the-experimental-package-adds">What the experimental package adds</h3>
+<p>The checked <a href="https://gitlab.nura.eco/nura/pmaports/-/blob/f3eb5b5e4ee38f0b870654f8536e96b3fc61b8e9/device/testing/linux-postmarketos-qcom-msm8994/APKBUILD">kernel recipe</a> is <strong>6.16-r1</strong>, not the latest
+upstream kernel. It starts with upstream Linux 6.16 and applies one listed
+extra patch, <strong>Nexus 6P/angler regulator settings</strong>. It is not a hidden large
+5X display/Wi-Fi/charging patchset.</p>
+<p>Its <a href="https://gitlab.nura.eco/nura/pmaports/-/blob/f3eb5b5e4ee38f0b870654f8536e96b3fc61b8e9/device/testing/linux-postmarketos-qcom-msm8994/config-postmarketos-qcom-msm8994.aarch64">configuration</a> builds the serial console and pstore core,
+but has:</p>
+<pre><code class="language-text"># CONFIG_PSTORE_RAM is not set
+# CONFIG_PSTORE_CONSOLE is not set
+CONFIG_USB_F_ACM=m
+CONFIG_USB_CONFIGFS=m
+</code></pre>
+<p>Those details matter for a minimal initramfs: a ramoops DT reservation alone
+cannot produce logs with the RAM backend disabled; modular gadget support
+needs the modules included/loaded plus working USB hardware and setup.
+Updating the version number does not create missing DT/driver integration.</p>
+<p>The device wiki mixes historical downstream information, headline feature
+badges and older mainline notes. Treat "screen works" or "battery works" without
+an identified kernel/image as ambiguous. This page prioritizes the checked
+package/code and explicit local observations.</p>
+<h2 id="hardware-and-support-matrix">Hardware and support matrix</h2>
+<p>The vendor references below use the pinned Android-derived kernel commit
+<code>65a266ae3d341b04bcf70250c7fa1f28cf687425</code> (Lineage 15.1 branch snapshot,
+December 2018). That is a useful source reference, not a claim that its build
+is byte-identical to Google's installed kernel.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Identification and vendor evidence</th>
+<th>Mainline status / realistic work</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>CPU / SoC</strong></td>
+<td>MSM8992, four A53 plus two A57; all six online live</td>
+<td>Basic boot foundations exist. Resolve firmware-compatible secondary-core startup; separately validate frequency scaling, idle, watchdogs and thermals.</td>
+</tr>
+<tr>
+<td><strong>RAM / reservations</strong></td>
+<td>2 GB nominal; stock memory total captured; shared firmware/modem/splash carveouts</td>
+<td>Board DT has reservations and historical overlap fixes. Correct handoff and carveouts remain essential; do not make all physical RAM available.</td>
+</tr>
+<tr>
+<td><strong>eMMC</strong></td>
+<td>Family uses eMMC 5.0; exact unit part/capacity unqueried. A teardown identifies a Toshiba 16 GB part in its sample, not automatically this unit.</td>
+<td>Upstream SDHCI and enabled <code>sdhc1</code>/HS400 board settings exist. A strong early read-only milestone; writes and reliability still require validation.</td>
+</tr>
+<tr>
+<td><strong>USB data controller</strong></td>
+<td>Vendor DWC3/PHY integration; stock ADB and normal bootloader USB observed</td>
+<td>Shared upstream DWC3 node exists. PHY, supplies, role detection and sustained gadget operation must be checked on the actual test kernel. No assumption of working USB serial/network.</td>
+</tr>
+<tr>
+<td><strong>USB-C connector / CC</strong></td>
+<td>Vendor <strong>FUSB301</strong>, I2C 5:0021; same address enumerated live. Public manufacturer datasheet exists.</td>
+<td>Exact upstream FUSB301 driver was not verified. CC role/current detection is separate from the DWC3 core; nearby FUSB302/303 names are not substitutes.</td>
+</tr>
+<tr>
+<td><strong>USB OTG / power output</strong></td>
+<td>Physical USB-C, vendor role/charger controls</td>
+<td>Needs working host role, VBUS control, current limits and no backfeed. Host operation and simultaneous charging are different questions. Do not copy ambiguous wiki OTG badges.</td>
+</tr>
+<tr>
+<td><strong>Main PMICs</strong></td>
+<td>Qualcomm <strong>PM8994 / PMI8994</strong>, vendor DT and teardown</td>
+<td>RPM/SPMI regulator infrastructure exists. Correct rails do not imply a functioning charger, fuel gauge or complete low-power implementation.</td>
+</tr>
+<tr>
+<td><strong>Primary charger</strong></td>
+<td>Live supply driver <strong><code>qpnp-smbcharger</code></strong>; vendor <strong>PMI8994 charger</strong> with board-specific temperature/current/battery policy</td>
+<td>No complete upstream charging path verified for this board. Upstream <code>qcom_smbx</code> lists PMI8998/PM660, not proof of PMI8994 support. Safety-critical integration, not a few voltage properties.</td>
+</tr>
+<tr>
+<td><strong>Parallel charger</strong></td>
+<td>Live <code>usb-parallel</code> uses <strong><code>smb135x-charger</code></strong>; vendor DT explicitly declares <strong>SMB1358</strong>, I2C 6:001c, also enumerated live</td>
+<td>Must coordinate with primary charger and source limits. Similar SMB charger drivers do not establish register compatibility or policy.</td>
+</tr>
+<tr>
+<td><strong>Fuel gauge / battery</strong></td>
+<td>Live BMS driver <strong><code>qcom,qpnp-fg</code></strong>; BL-T19-family 2,700 mAh pack; status/voltage/temp/counter available through Android service</td>
+<td>Need gauge/profile, temperature, termination, low-battery shutdown and calibrated reporting. No safe unattended native-Linux charging or battery-only endurance demonstrated.</td>
+</tr>
+<tr>
+<td><strong>Display controller</strong></td>
+<td>Qualcomm MDSS/MDP5-era DSI pipeline in vendor kernel</td>
+<td>DRM/MSM concepts exist, but checked board/shared DT lacks the complete display path. Requires controller/PHY/clocks/IOMMU and transfer integration, not just a panel node.</td>
+</tr>
+<tr>
+<td><strong>LCD / panel</strong></td>
+<td>Vendor preferred <strong>JDI JD35695B, 1080x1920, RGB888, 60 Hz, DSI command mode</strong>; selected source includes reset/TE and initialization tables</td>
+<td>Much better identified than EVO's panel. An external generated driver exists, but no working mainline phone display was established. Changing pixels, TE refresh and cold power-on must work, not only a retained splash.</td>
+</tr>
+<tr>
+<td><strong>Panel bias / backlight</strong></td>
+<td>Vendor <strong>DW8768</strong>, I2C 5:003e, external display bias; same address enumerated live. PMI8994 WLED settings.</td>
+<td>Upstream WLED building blocks exist; no exact DW8768 upstream driver verified. Do not assign a similar TI regulator by function alone. Enabling backlight is not evidence that DSI scanout works.</td>
+</tr>
+<tr>
+<td><strong>Touch</strong></td>
+<td>Vendor <strong>Synaptics RMI4</strong>, I2C 2:0020, reset/IRQ, supplies and firmware filename; address enumerated live. Exact silicon/product ID unqueried.</td>
+<td>Upstream RMI4 I2C and F11/F12 support are promising. Translate vendor <code>synaptics,rmi4</code> to applicable <code>syna,rmi4-i2c</code> binding; validate functions, firmware, coordinates and wake behavior. "No upstream touchscreen driver" is too broad.</td>
+</tr>
+<tr>
+<td><strong>GPU</strong></td>
+<td>Live <strong>Adreno 418</strong>, stock Qualcomm GLES 3.2 renderer</td>
+<td>Shared A4xx code exists, but checked Linux/Mesa device catalogs name <strong>405/420/430, not 418</strong>. Actual chip-ID mapping and exact enablement remain unverified, in addition to DT, clocks, IOMMU/OCMEM, firmware and power. Do not promise acceleration.</td>
+</tr>
+<tr>
+<td><strong>Wi-Fi</strong></td>
+<td><strong>QCA6174</strong>, vendor/teardown; live PCIe endpoint enumerates, but vendor/device files were not readable</td>
+<td>Upstream ath10k PCI support exists. Missing platform PCIe/power/reset integration and compatible firmware/board data matter; SDIO Wi-Fi instructions for other phones do not apply.</td>
+</tr>
+<tr>
+<td><strong>Bluetooth</strong></td>
+<td>Vendor QCA6174-family path, UART and supplies/reset; controller revision not obtained</td>
+<td>Upstream HCI/UART/QCA infrastructure may be reusable; exact revision, patch loading, wake handshakes and audio need verification. Wi-Fi identification does not settle BT revision.</td>
+</tr>
+<tr>
+<td><strong>Audio</strong></td>
+<td><strong>WCD9330/Tomtom</strong>, SLIMbus, Q6/ADSP, board routing and speaker supplies</td>
+<td>Significant platform/DSP/codec/machine-driver work. WCD9335 upstream code is not an exact WCD9330 match. ALSA availability alone is not working speaker/microphone support.</td>
+</tr>
+<tr>
+<td><strong>Sensor hub</strong></td>
+<td>Vendor SPI <code>nanohub</code>; <code>spi7.0</code> enumerated; teardown identifies <strong>STM32F411CE</strong></td>
+<td>Protocol/firmware integration is distinct from individual sensor drivers. AOSP publishes context-hub firmware code, but this exact board's source/binary/rebuild match is not established. Do not assume every hub firmware is an opaque blob.</td>
+</tr>
+<tr>
+<td><strong>Accel / gyro</strong></td>
+<td>Live Android service names <strong>Bosch BMI160</strong></td>
+<td>Upstream BMI160 IIO driver exists; sensors behind the hub cannot necessarily be bound directly on the application CPU's I2C bus. No fresh motion test performed.</td>
+</tr>
+<tr>
+<td><strong>Compass</strong></td>
+<td>Live Android service names <strong>Bosch BMM150</strong></td>
+<td>Upstream support through <code>bmc150_magn</code>; hub/protocol and calibration integration remain. Do not assign AKM from another Nexus model.</td>
+</tr>
+<tr>
+<td><strong>Pressure / temperature</strong></td>
+<td>Live <strong>Bosch BMP280</strong> service</td>
+<td>Upstream driver exists; hub routing, timestamps and interpretation still need work.</td>
+</tr>
+<tr>
+<td><strong>Light / proximity</strong></td>
+<td>Live <strong>Rohm RPR0521</strong> services</td>
+<td>Upstream chip driver exists; topology, interrupts and wake policy still need validation.</td>
+</tr>
+<tr>
+<td><strong>Rear camera / autofocus</strong></td>
+<td>Vendor <strong>Sony IMX377</strong>, actuator/EEPROM and <strong>ST VL6180</strong> laser-ranging path; no capture test</td>
+<td>Sensor controls, CSI/ISP, firmware, autofocus and userspace are separate dependencies. Defer for UI/voice goals; exact module documentation incomplete.</td>
+</tr>
+<tr>
+<td><strong>Front camera</strong></td>
+<td>Vendor <strong>OmniVision OV5693</strong>, EEPROM/power sequence; no capture test</td>
+<td>Upstream OV5693 sensor driver exists, but no complete MSM8992 camera pipeline integration demonstrated. A sensor driver alone does not provide pictures.</td>
+</tr>
+<tr>
+<td><strong>Cellular / GNSS</strong></td>
+<td>MSM8992 modem subsystem, radio firmware and GNSS vendor stack; teardown <strong>WTR3925 is the RF transceiver</strong>, not the modem processor</td>
+<td>Remoteproc/shared-memory/RPC, firmware and userspace integration unresolved. Do not treat the wiki's WTR3925 "modem" label as a full hardware description. Defer.</td>
+</tr>
+<tr>
+<td><strong>NFC</strong></td>
+<td>Vendor <strong>NXP PN548</strong>, I2C 9:0028; address enumerated live</td>
+<td>Protocol, firmware and exact upstream-compatible path need verification; PN54x family names are not proof of a board match.</td>
+</tr>
+<tr>
+<td><strong>Fingerprint</strong></td>
+<td>Vendor FPC1020-family compatible plus <strong><code>fpc,use_fpc2050</code></strong> flag</td>
+<td>Exact part/interface unresolved; stock secure-world/userland path is not a generic desktop fingerprint stack. No upstream bullhead integration established. Defer rather than claim impossible.</td>
+</tr>
+<tr>
+<td><strong>Keys / LEDs / haptics</strong></td>
+<td>Vendor GPIO/PMIC keys, RGB notification LED and PMI8994 LRA haptics</td>
+<td>Standard frameworks exist; translate wiring and limits. Registered alternatives are not physical-chip tests.</td>
+</tr>
+<tr>
+<td><strong>Thermal / suspend</strong></td>
+<td>Vendor temperature, current-limit, CPU and charging policies; short Android battery snapshots</td>
+<td>Need TSENS/thermal trips, CPU/regulator policy, wake sources and measured suspend drain. Booting once or seeing a plausible temperature is not safe unattended operation.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="documentation-what-exists-and-what-is-missing">Documentation: what exists, and what is missing</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Available evidence</th>
+<th>What it does not establish</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Board / SoC</td>
+<td>Pinned <a href="https://github.com/torvalds/linux/blob/87b69755cfd30f028f8f8822a7f1ea88036f7d88/arch/arm64/boot/dts/qcom/msm8992-lg-bullhead.dtsi">upstream board</a> and <a href="https://github.com/torvalds/linux/blob/87b69755cfd30f028f8f8822a7f1ea88036f7d88/arch/arm64/boot/dts/qcom/msm8994.dtsi">SoC DT</a>; extensive <a href="https://github.com/LineageOS/android_kernel_lge_bullhead/blob/65a266ae3d341b04bcf70250c7fa1f28cf687425/arch/arm64/boot/dts/lge/msm8992-bullhead.dtsi">vendor board includes</a>; <a href="https://www.ifixit.com/Teardown/Nexus+5X+Teardown/51318">teardown</a></td>
+<td>A complete current Qualcomm programming manual or board schematic. Teardown part markings are for that sample, not a live identification of every fitted component here.</td>
+</tr>
+<tr>
+<td>Display</td>
+<td><a href="https://github.com/LineageOS/android_kernel_lge_bullhead/blob/65a266ae3d341b04bcf70250c7fa1f28cf687425/arch/arm64/boot/dts/lge/dsi-panel-jd35695b-1080p-cmd.dtsi">JD35695B commands/timings</a>, <a href="https://github.com/LineageOS/android_kernel_lge_bullhead/blob/65a266ae3d341b04bcf70250c7fa1f28cf687425/arch/arm64/boot/dts/lge/msm8992-bullhead-panel.dtsi">power/reset/TE wiring</a>, external <a href="https://gist.github.com/jbg/6d9818b24f30c3149e569f0821f5cf9d/a251d5e6fa2bfa7c49c9d107f7b85c9f9958e25c">panel-driver reference</a></td>
+<td>A verified exact module datasheet, working controller pipeline or tested external patch. No panel register experiment was performed.</td>
+</tr>
+<tr>
+<td>Touch</td>
+<td><a href="https://github.com/LineageOS/android_kernel_lge_bullhead/blob/65a266ae3d341b04bcf70250c7fa1f28cf687425/arch/arm64/boot/dts/lge/msm8992-bullhead-touch.dtsi">Vendor RMI4 wiring/config</a>, <a href="https://github.com/torvalds/linux/blob/87b69755cfd30f028f8f8822a7f1ea88036f7d88/drivers/input/rmi4/rmi_i2c.c">upstream I2C transport</a> and function drivers</td>
+<td>Exact controller ID/build and configuration compatibility. Firmware filename is not a firmware dump or version query.</td>
+</tr>
+<tr>
+<td>USB-C</td>
+<td><a href="https://www.onsemi.com/pdf/datasheet/fusb301-d.pdf">FUSB301 manufacturer datasheet</a>, <a href="https://github.com/LineageOS/android_kernel_lge_bullhead/blob/65a266ae3d341b04bcf70250c7fa1f28cf687425/arch/arm64/boot/dts/lge/msm8992-bullhead-misc.dtsi">vendor integration</a></td>
+<td>A working modern role-switch/charger implementation. Type-C detection is not USB-PD high-voltage negotiation.</td>
+</tr>
+<tr>
+<td>Display bias</td>
+<td><a href="https://github.com/LineageOS/android_kernel_lge_bullhead/blob/65a266ae3d341b04bcf70250c7fa1f28cf687425/arch/arm64/boot/dts/lge/msm8992-bullhead-regulator.dtsi">Vendor DW8768 binding and sequencing</a>, matching live I2C address</td>
+<td>Exact public full DW8768 manual and modern driver not verified. Similar-looking regulator part names are not substitutes.</td>
+</tr>
+<tr>
+<td>Sensor hub</td>
+<td><a href="https://www.st.com/resource/en/datasheet/stm32f411ce.pdf">STM32F411CE manufacturer documentation</a>, <a href="https://github.com/LineageOS/android_kernel_lge_bullhead/blob/65a266ae3d341b04bcf70250c7fa1f28cf687425/arch/arm64/boot/dts/lge/msm8992-bullhead-sensorhub.dtsi">SPI/GPIO vendor binding</a>, <a href="https://android.googlesource.com/device/google/contexthub/+/refs/heads/main/firmware/">AOSP firmware tree</a></td>
+<td>Exact bullhead firmware build, host protocol compatibility and complete upstream sensor exposure</td>
+</tr>
+<tr>
+<td>Charger / PMIC / codec</td>
+<td>Vendor source/DT, current driver names, upstream related drivers</td>
+<td>Public full register manuals and safe equivalent implementations for PMI8994/SMB1358/WCD9330. No claim these are intrinsically undocumented or impossible, only not verified here.</td>
+</tr>
+<tr>
+<td>Wi-Fi / GPU / remote processors</td>
+<td>Upstream driver families, <a href="https://github.com/torvalds/linux/blob/87b69755cfd30f028f8f8822a7f1ea88036f7d88/drivers/gpu/drm/msm/adreno/a4xx_catalog.c">Linux A4xx chip catalog</a>, <a href="https://gitlab.freedesktop.org/mesa/mesa/-/blob/main/src/freedreno/common/freedreno_devices.py">Mesa device list</a>, Google <a href="https://developers.google.com/android/drivers#bullhead">vendor-binary catalog</a></td>
+<td>Exact A418 support/chip-ID mapping, blob redistribution permission, matching firmware ABIs or elimination of all proprietary dependencies</td>
+</tr>
+</tbody>
+</table></div>
+<p>The linked component PDFs are documentation leads, <strong>not an assertion that a
+Nexus-specific datasheet collection has been downloaded</strong>. Public availability,
+exact revision matching and reuse permissions should be checked when preserving
+them. No manufacturer PDF is rehosted on this site.</p>
+<h3 id="binary-dependencies-and-things-not-to-overwrite-casually">Binary dependencies and things not to overwrite casually</h3>
+<ul>
+<li><strong>Wi-Fi/BT:</strong> compatible device firmware, board data/NVRAM and patch files.
+  Do not replace unique RF calibration or publish per-unit addresses.</li>
+<li><strong>GPU/video:</strong> command-processor/video firmware is separate from Mesa and
+  Android EGL/OMX libraries. A working vendor GLES renderer does not prove a
+  mainline loader can consume the same files unchanged.</li>
+<li><strong>Modem/audio DSP/GNSS:</strong> matching remote-processor firmware and configuration;
+  not all assets are in the system partition.</li>
+<li><strong>Android HALs/libraries:</strong> built for Android/Bionic and vendor interfaces,
+  not drop-in glibc Linux drivers. Halium/libhybris-style reuse is a different
+  stack from upstream kernel support.</li>
+<li><strong>Touch/sensor hub/fingerprint:</strong> firmware and/or specialized protocol and
+  trusted-environment dependencies may matter. Do not reflash embedded
+  controllers merely to identify them.</li>
+</ul>
+<p>The original signed final Google full OTA was retained privately, with its
+official SHA-256 verified. <strong>The phone reached final firmware through the
+owner's normal Google updates; that archived ZIP was not manually sideloaded.</strong></p>
+<h2 id="origins-and-activity-not-a-finished-rhel-phone">Origins and activity: not a finished RHEL phone</h2>
+<p><a href="https://github.com/torvalds/linux/commit/6a6d1978f9c0d818b4370903e1f3eecf1681c932">Initial upstream MSM8992/bullhead support</a> was submitted by
+<strong>Jeremy McNicoll in November 2016</strong>, using a Red Hat address, and entered Linux
+4.10 through Qualcomm/ARM maintenance. The board file carried LG and Linux
+Foundation copyrights; it initially added only 41 board-specific lines plus
+SoC/pinctrl descriptions.</p>
+<p>His <a href="https://events.static.linuxfound.org/sites/events/files/slides/JRM_NEXUS_ELC_2017.pdf">2017 conference presentation</a> reported one CPU, initramfs,
+serial, clocks, pinctrl and storage bring-up, with other subsystems remaining
+work. This is evidence of upstream enablement, <strong>not a supported RHEL/Fedora
+phone product</strong>. Later contributors added storage, memory, regulators and
+revision fixes; <a href="https://github.com/torvalds/linux/commit/2866527093ddbc6356bb31f560f0b4b4decf3e2e">2023 regulator work</a> explicitly used
+downstream settings.</p>
+<p>The package had a <a href="https://gitlab.nura.eco/nura/pmaports/-/commit/f3eb5b5e4ee38f0b870654f8536e96b3fc61b8e9">July 2026 LLVM-build change</a> and
+<a href="https://gitlab.nura.eco/nura/pmaports/-/commit/a706faf50f7d556631a01c8817ace051c2bfd635">September revision selection</a>. These show some maintenance,
+not a recent display/Wi-Fi/charging breakthrough or a commitment to finish.
+The current project wiki/package links redirect from postmarketOS URLs to
+Nura-hosted infrastructure; follow the actual code and dated claims rather
+than assuming a project's branding or category implies support.</p>
+<h2 id="minimal-linux-boot-and-observation">Minimal Linux boot and observation</h2>
+<p>No mainline image has been built or booted in this investigation. The desired
+first result is <strong>a verifiable initramfs boot</strong>, not a desktop installation.</p>
+<ol>
+<li>Resolve the revision/DT and bootloader handoff; preserve memory reservations.</li>
+<li>Package an ARM64 kernel, the intended DTB and a tiny initramfs in an
+   Android-format boot image. Initially avoid mounting/writing Android storage.</li>
+<li>Establish an observation path before experimenting. USB enumeration alone,
+   a bootloader logo or a black screen is insufficient evidence.</li>
+<li>Only with separate owner authorization for unlocking, attempt a temporary
+   RAM boot if the bootloader supports it. USB debugging authorization and
+   discardable data do not themselves authorize unlocking.</li>
+<li>Recover logs, return to working Android, and assess one hardware milestone
+   at a time. Do not replace recovery or flash a root filesystem as a first step.</li>
+</ol>
+<h3 id="what-we-actually-checked-about-logs">What we actually checked about logs</h3>
+<ul>
+<li>A stock bootloader round trip succeeded; <code>version-hardware</code> reported
+  <code>rev_1.0</code>, and the phone returned to normal Android.</li>
+<li>Pstore/debugfs were mounted, but stock Android blocked direct ADB-shell
+  reads. A compiled filesystem and a mounted directory are not readable logs.</li>
+<li>Android's <code>dumpsys dropbox --print SYSTEM_LAST_KMSG</code> returned <strong>two existing
+  kernel-log records without root</strong>. That is a useful stock post-mortem reader.</li>
+<li><strong>Not proved:</strong> that a custom kernel writes compatible records, that they
+  survive the return boot, or that Android imports them. Their presence does
+  not establish a cross-kernel observation pipeline.</li>
+<li>The packaged kernel's RAM/console pstore options are disabled. They would
+  need suitable configuration and matching reserved-memory layout before relying
+  on this method; no panic was induced to test it.</li>
+<li>The phone has a vendor earjack-debugger path and a documented
+  <a href="https://android.googlesource.com/device/google/debugcable/">Nexus serial-cable design</a>. A suitable electrically compatible
+  cable is separate hardware, <strong>not an ordinary headphone cable or evidence
+  that any connected USB-UART adapter is wired to the phone</strong>. Electrical design
+  and voltage compatibility require review before connecting.</li>
+</ul>
+<p>Root or a temporary recovery might later aid specific diagnostics, but neither
+creates missing mainline USB/display drivers or automatically fixes pstore.
+All ADB helpers used for this report were stopped; no persistent device service
+or root installation was left behind.</p>
+<h2 id="feasibility-supportable-hard-and-outside-scope">Feasibility: supportable, hard, and outside scope</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Goal</th>
+<th>Assessment today</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Preserve a working stock baseline and inspect hardware</td>
+<td><strong>Achieved.</strong> Final firmware, locked/green boot and scoped inventory confirmed; raw records/OTA privately preserved.</td>
+</tr>
+<tr>
+<td>Android thin client / networked UI</td>
+<td><strong>Most practical near-term route.</strong> Existing Android hardware stack avoids porting display/audio/charging. Exact app and server interoperability still needs testing on this Nexus.</td>
+</tr>
+<tr>
+<td>Newer Android / Linux userspace under Android</td>
+<td><strong>Plausible separate project.</strong> Unofficial Lineage exists; a chroot retains its vendor kernel and does not provide a mainline Linux upgrade.</td>
+</tr>
+<tr>
+<td>Minimal native Linux kernel/initramfs experiment</td>
+<td><strong>Worth a bounded investigation.</strong> Upstream DT/storage/serial foundation exists, but DT selection and observation remain real gates.</td>
+</tr>
+<tr>
+<td>Mainline 2D UI + touch</td>
+<td><strong>Supportable in principle, substantial integration.</strong> Panel commands and a touch-driver family exist; display controller/PHY/refresh, regulators and input configuration still need proven operation.</td>
+</tr>
+<tr>
+<td>Mainline networked touch appliance</td>
+<td><strong>Not demonstrated.</strong> Needs the above plus reliable USB networking or PCIe Wi-Fi, safe charging, thermal control and suspend/runtime-power validation.</td>
+</tr>
+<tr>
+<td>Voice satellite</td>
+<td><strong>Do not assume audio is easy.</strong> WCD9330/Q6/machine routing is a major independent dependency. Android/server-side processing or, eventually, verified USB audio may be more realistic.</td>
+</tr>
+<tr>
+<td>Complete modern Linux smartphone</td>
+<td><strong>Poor first target.</strong> Cameras, telephony/GNSS, fingerprint and multimedia add large dependencies not needed for a terminal.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="things-not-solved-by-software-updates">Things not solved by software updates</h3>
+<ul>
+<li><strong>USB-C does not mean USB 3.0:</strong> this phone's vendor configuration limits
+  the data port to USB 2.0/high speed.</li>
+<li>There is no microSD slot or additional physical RAM to enable in a DTS.</li>
+<li>Mesa documents <strong>no Turnip Vulkan support for A5xx or earlier</strong>. Do not
+  promise hardware Vulkan on Adreno 418; software rendering is a separate issue.</li>
+<li>A newer Android security date does not update every old closed firmware
+  component or meet modern GrapheneOS device requirements.</li>
+<li>A new DT/kernel does not repair worn eMMC, a deteriorated battery, broken
+  connector or the family's known boot-loop hardware failures. Six online cores
+  in one Android snapshot neither diagnoses a fault nor guarantees future health.</li>
+</ul>
+<p><strong>No core UI/networking component is declared fundamentally impossible merely
+because a driver is missing.</strong> The current blockers are implementation,
+firmware/documentation, validation and maintenance cost. Conversely, do not call
+them supported just because source or a similar chip's driver exists.</p>
+<h2 id="reassessment-checklist">Reassessment checklist</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Requirement</th>
+<th>Evidence needed before claiming success</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Revision / boot</td>
+<td>Exact tested DT/image and repeatable boot on this LGH790; reconcile property/board-ID discrepancy</td>
+</tr>
+<tr>
+<td>Observation</td>
+<td>Actual custom-kernel logs reaching host serial or surviving into the stock reader; not merely pstore enabled</td>
+</tr>
+<tr>
+<td>CPU / storage</td>
+<td>Known usable cores, stable memory map, read-only eMMC tests before writes, justified thermal/power configuration</td>
+</tr>
+<tr>
+<td>USB</td>
+<td>Repeated gadget transfers; separately test host role, peripheral power and charge/host interactions</td>
+</tr>
+<tr>
+<td>Display</td>
+<td>Cold init, moving pixels, refresh/TE, brightness and screen-off/on; retained firmware splash does not count</td>
+</tr>
+<tr>
+<td>Touch</td>
+<td>Actual input coordinates, orientation, release/multitouch and suspend/wake</td>
+</tr>
+<tr>
+<td>Networking</td>
+<td>Wi-Fi association plus sustained traffic/reconnect; firmware/power/PCIe reliability, not only driver probe</td>
+</tr>
+<tr>
+<td>Battery / thermals</td>
+<td>Valid measurement units, source limits, pack-specific policy, charge termination/fault/disconnect and low-battery behavior</td>
+</tr>
+<tr>
+<td>Runtime power</td>
+<td>Measured idle/load/suspend and wake reliability before unattended operation</td>
+</tr>
+<tr>
+<td>Optional audio</td>
+<td>Real recorded speech and audible playback through intended routes; protocol/sample-buffer activity alone is insufficient</td>
+</tr>
+<tr>
+<td>Maintenance</td>
+<td>Exact merged versus out-of-tree patches, current package/config, source revisions and known regressions</td>
+</tr>
+</tbody>
+</table></div>
+<p>Review again after a concrete shared MSM8992/MSM8994 milestone rather than
+assuming a newer kernel release or a year of elapsed time solves board support.
+The separate EVO 3D and TouchPad investigations are useful comparisons, not
+compatibility proofs for this hardware.</p>
+<h2 id="source-map-and-private-evidence-boundary">Source map and private evidence boundary</h2>
+<p>The owner archive contains the firmware/provenance, hardware inventory,
+selected earlier revision/update/log-export records and the public source
+snapshots used here. Raw logs, unique serials/MACs, calibration, account data,
+biometrics and firmware binaries are <strong>not published</strong>.</p>
+<p>Key starting points:</p>
+<ul>
+<li><a href="https://github.com/torvalds/linux/blob/87b69755cfd30f028f8f8822a7f1ea88036f7d88/arch/arm64/boot/dts/qcom/msm8992-lg-bullhead.dtsi">Linux board DT</a>, <a href="https://github.com/torvalds/linux/blob/87b69755cfd30f028f8f8822a7f1ea88036f7d88/arch/arm64/boot/dts/qcom/msm8992-lg-bullhead-rev-10.dts">revision 1.0</a>,
+  <a href="https://github.com/torvalds/linux/blob/87b69755cfd30f028f8f8822a7f1ea88036f7d88/arch/arm64/boot/dts/qcom/msm8992-lg-bullhead-rev-101.dts">revision 1.01</a>, <a href="https://github.com/torvalds/linux/blob/87b69755cfd30f028f8f8822a7f1ea88036f7d88/arch/arm64/boot/dts/qcom/msm8992.dtsi">MSM8992</a>, <a href="https://github.com/torvalds/linux/blob/87b69755cfd30f028f8f8822a7f1ea88036f7d88/arch/arm64/boot/dts/qcom/msm8994.dtsi">shared MSM8994</a>.</li>
+<li><a href="https://github.com/LineageOS/android_kernel_lge_bullhead/blob/65a266ae3d341b04bcf70250c7fa1f28cf687425/arch/arm64/boot/dts/lge/msm8992-bullhead.dtsi">Vendor board</a>, <a href="https://github.com/LineageOS/android_kernel_lge_bullhead/blob/65a266ae3d341b04bcf70250c7fa1f28cf687425/arch/arm64/boot/dts/lge/msm8992-bullhead-panel.dtsi">display</a>,
+  <a href="https://github.com/LineageOS/android_kernel_lge_bullhead/blob/65a266ae3d341b04bcf70250c7fa1f28cf687425/arch/arm64/boot/dts/lge/dsi-panel-jd35695b-1080p-cmd.dtsi">panel commands</a>, <a href="https://github.com/LineageOS/android_kernel_lge_bullhead/blob/65a266ae3d341b04bcf70250c7fa1f28cf687425/arch/arm64/boot/dts/lge/msm8992-bullhead-touch.dtsi">touch</a>,
+  <a href="https://github.com/LineageOS/android_kernel_lge_bullhead/blob/65a266ae3d341b04bcf70250c7fa1f28cf687425/arch/arm64/boot/dts/lge/msm8992-bullhead-misc.dtsi">USB-C/fingerprint</a>, <a href="https://github.com/LineageOS/android_kernel_lge_bullhead/blob/65a266ae3d341b04bcf70250c7fa1f28cf687425/arch/arm64/boot/dts/lge/msm8992-bullhead-pm.dtsi">power policy</a>,
+  <a href="https://github.com/LineageOS/android_kernel_lge_bullhead/blob/65a266ae3d341b04bcf70250c7fa1f28cf687425/arch/arm64/boot/dts/lge/msm8992-bullhead-connectivity.dtsi">wireless/NFC</a>, <a href="https://github.com/LineageOS/android_kernel_lge_bullhead/blob/65a266ae3d341b04bcf70250c7fa1f28cf687425/arch/arm64/boot/dts/lge/msm8992-bullhead-sensorhub.dtsi">sensor hub</a>,
+  <a href="https://github.com/LineageOS/android_kernel_lge_bullhead/blob/65a266ae3d341b04bcf70250c7fa1f28cf687425/arch/arm64/boot/dts/lge/msm8992-bullhead-camera.dtsi">camera</a> and <a href="https://github.com/LineageOS/android_kernel_lge_bullhead/blob/65a266ae3d341b04bcf70250c7fa1f28cf687425/arch/arm64/boot/dts/lge/msm8992-bullhead-sound.dtsi">audio routing</a>.</li>
+<li><a href="https://gitlab.nura.eco/nura/pmaports/-/blob/f3eb5b5e4ee38f0b870654f8536e96b3fc61b8e9/device/testing/linux-postmarketos-qcom-msm8994/APKBUILD">Experimental package</a>, <a href="https://gitlab.nura.eco/nura/pmaports/-/blob/f3eb5b5e4ee38f0b870654f8536e96b3fc61b8e9/device/testing/linux-postmarketos-qcom-msm8994/config-postmarketos-qcom-msm8994.aarch64">configuration</a>,
+  <a href="https://wiki.nura.eco/wiki/Google_Nexus_5X_(lg-bullhead)">device wiki</a>, <a href="https://wiki.nura.eco/wiki/Qualcomm_Snapdragon_808/810_(MSM8992/MSM8994)">SoC wiki</a>.</li>
+<li>Existing upstream building blocks: <a href="https://github.com/torvalds/linux/blob/87b69755cfd30f028f8f8822a7f1ea88036f7d88/drivers/gpu/drm/msm/adreno/a4xx_gpu.c">A4xx GPU</a>, <a href="https://github.com/torvalds/linux/blob/87b69755cfd30f028f8f8822a7f1ea88036f7d88/drivers/net/wireless/ath/ath10k/pci.c">ath10k PCI</a>,
+  <a href="https://github.com/torvalds/linux/blob/87b69755cfd30f028f8f8822a7f1ea88036f7d88/drivers/media/i2c/ov5693.c">OV5693 sensor</a>, <a href="https://github.com/torvalds/linux/tree/87b69755cfd30f028f8f8822a7f1ea88036f7d88/drivers/iio/imu/bmi160">BMI160</a>, <a href="https://github.com/torvalds/linux/blob/87b69755cfd30f028f8f8822a7f1ea88036f7d88/drivers/iio/magnetometer/bmc150_magn.c">BMM150-family driver</a>,
+  <a href="https://github.com/torvalds/linux/blob/87b69755cfd30f028f8f8822a7f1ea88036f7d88/drivers/iio/pressure/bmp280-core.c">BMP280</a>, <a href="https://github.com/torvalds/linux/blob/87b69755cfd30f028f8f8822a7f1ea88036f7d88/drivers/iio/light/rpr0521.c">RPR0521</a>, <a href="https://github.com/torvalds/linux/blob/87b69755cfd30f028f8f8822a7f1ea88036f7d88/drivers/video/backlight/qcom-wled.c">PMI8994 WLED</a>.
+  The checked <a href="https://github.com/torvalds/linux/blob/87b69755cfd30f028f8f8822a7f1ea88036f7d88/drivers/power/supply/qcom_smbx.c">Qualcomm charger driver</a> names other PMICs, not an
+  established PMI8994 charger match.</li>
+<li><a href="https://developers.google.com/android/ota#bullhead">Google OTA catalog</a>, <a href="https://developers.google.com/android/drivers#bullhead">vendor binary catalog</a>,
+  <a href="https://github.com/rthery/android_builds/releases/tag/22.2-20261117-UNOFFICIAL-bullhead">unofficial Lineage release</a> and
+  <a href="https://github.com/rthery/android_builds/blob/main/devices/bullhead/lineage-22.2/INSTALL.md">its installation prerequisites</a>.</li>
+</ul>
+    </article>
+    <footer><p>Evidence-backed notes, not a supported firmware release.
+      <a href="https://github.com/rggammon/rggammon.github.io/tree/master/nexus5x">Edit history and source</a></p></footer>
+  </main>
+</body>
+</html>

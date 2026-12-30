@@ -7,14 +7,19 @@ Static site for <https://ryan.gamnation.net/>. The separate
 - `index.html` is the hand-maintained research index.
 - `htcevo3d/README.md` is the editable, sanitized EVO 3D report.
 - `htcevo3d/index.html` is generated from that Markdown.
+- `nexus5x/README.md` and `nexus5x/index.html` are the Nexus 5X report and its generated page.
 - `styles.css` is shared presentation.
 - `CNAME` must remain `ryan.gamnation.net`.
 
-To regenerate the report with Python-Markdown installed:
+To regenerate the reports with Python-Markdown installed:
 
 ```sh
 python3 htcevo3d/render.py
+python3 htcevo3d/render.py nexus5x
 ```
+
+The shared renderer remains at its original path so the existing EVO command
+continues to work; its optional argument selects the Nexus report.
 
 Debian packages the renderer as `python3-markdown`. Commit both the Markdown
 and generated HTML. GitHub Pages serves the files directly; no JavaScript,
