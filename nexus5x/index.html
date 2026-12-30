@@ -19,11 +19,13 @@ No LineageOS installation or mainline Linux boot has been attempted on this unit
 <p>This is a dated, evidence-based handoff for a Google/LG <strong>Nexus 5X</strong>, codename
 <strong>bullhead</strong>, model <strong>LGH790</strong>. It is not the Nexus 5 (<code>hammerhead</code>) or Nexus 6P
 (<code>angler</code>). Those devices' images and hardware results are not interchangeable.</p>
-<p><strong>Bottom line:</strong> this is a much better starting point than the
+<p><strong>Bottom line, revised after the same-SoC Lumia comparison:</strong> this is a much better starting point than the
 <a href="../htcevo3d/">HTC EVO 3D</a>, with ARM64, an upstream board DT and an experimental
-mainline-based kernel package. It is still <strong>not a demonstrated modern-Linux
-touch appliance</strong>. Display, networking, complete power management and useful
-boot observation require more than selecting an existing DTS.</p>
+mainline-based kernel package. A recently active community fork now provides
+concrete MSM8992 display/PHY, PCIe, GPU and PMI8994 battery-driver work absent
+from the vanilla baseline. <strong>A focused Nexus adaptation is worth investigating;
+it is not a ready-to-install or demonstrated Nexus Linux appliance.</strong> See the
+<a href="#nexus-versus-lumia-950-what-the-community-fork-changes">Lumia comparison</a>.</p>
 <p>This initial report does not install an OS or constitute instructions to flash
 the phone. Raw device records and firmware stay in the owner's private archive.</p>
 <h2 id="intended-use-and-evidence-labels">Intended use and evidence labels</h2>
@@ -60,6 +62,10 @@ OTG or suspend endurance test was performed during this inventory.</p>
 <li><a href="#what-the-experimental-package-adds">What the experimental package adds</a></li>
 </ul>
 </li>
+<li><a href="#nexus-versus-lumia-950-what-the-community-fork-changes">Nexus versus Lumia 950: what the community fork changes</a><ul>
+<li><a href="#revised-judgement">Revised judgement</a></li>
+</ul>
+</li>
 <li><a href="#hardware-and-support-matrix">Hardware and support matrix</a></li>
 <li><a href="#documentation-what-exists-and-what-is-missing">Documentation: what exists, and what is missing</a><ul>
 <li><a href="#binary-dependencies-and-things-not-to-overwrite-casually">Binary dependencies and things not to overwrite casually</a></li>
@@ -71,7 +77,7 @@ OTG or suspend endurance test was performed during this inventory.</p>
 </ul>
 </li>
 <li><a href="#feasibility-supportable-hard-and-outside-scope">Feasibility: supportable, hard, and outside scope</a><ul>
-<li><a href="#things-not-solved-by-software-updates">Things not solved by software updates</a></li>
+<li><a href="#physical-limits-and-support-promises-to-avoid">Physical limits and support promises to avoid</a></li>
 </ul>
 </li>
 <li><a href="#reassessment-checklist">Reassessment checklist</a></li>
@@ -178,6 +184,11 @@ resolved merely by reading the Android board ID or the marketing model.</p>
 <td>Existing mainline DT and a <strong>6.16</strong> kernel package for the MSM8992/MSM8994 family</td>
 <td>Partial integration, not Android hardware support carried forward automatically; GUI, networking and safe autonomous charging not demonstrated here</td>
 </tr>
+<tr>
+<td>Same-SoC community fork</td>
+<td>Lumia 950/OnePlus 2 work with concrete additional drivers; the pinned Lumia kernel is <strong>7.3-rc2-based</strong></td>
+<td>Out-of-tree, very recent and not tested on this Nexus. Android 17/Lumia release titles are not proof of Nexus support or a stable upstream 7.3 kernel.</td>
+</tr>
 </tbody>
 </table></div>
 <p><a href="https://wiki.lineageos.org/devices/bullhead/">Official Lineage support</a> ended with historical releases;
@@ -188,7 +199,7 @@ fully evaluated by this hardware-documentation task.</p>
 That is different from booting a new kernel. A working Android VNC client is
 also different from running a native mainline display/audio stack.</p>
 <h2 id="what-mainline-actually-contains">What mainline actually contains</h2>
-<p>The source baseline inspected here is <strong>Linux v7.4</strong>, commit
+<p>The <strong>unmodified upstream</strong> source baseline inspected here is Linux v7.4, commit
 <code>87b69755cfd30f028f8f8822a7f1ea88036f7d88</code>. The linked
 <a href="https://github.com/torvalds/linux/blob/87b69755cfd30f028f8f8822a7f1ea88036f7d88/arch/arm64/boot/dts/qcom/msm8992-lg-bullhead.dtsi">Nexus DT</a> includes MSM8992, PM8994 and PMI8994 descriptions,
 memory reservations, UART, regulator configuration and enabled eMMC.
@@ -222,11 +233,152 @@ Updating the version number does not create missing DT/driver integration.</p>
 badges and older mainline notes. Treat "screen works" or "battery works" without
 an identified kernel/image as ambiguous. This page prioritizes the checked
 package/code and explicit local observations.</p>
+<h2 id="nexus-versus-lumia-950-what-the-community-fork-changes">Nexus versus Lumia 950: what the community fork changes</h2>
+<p>This comparison supersedes the earlier implication that we would need to
+develop most of the missing SoC drivers ourselves. It does <strong>not</strong> supersede
+the distinction between unmodified upstream support and unmerged community work.</p>
+<p>The <a href="https://github.com/msm8994-mainline">msm8994-mainline group</a> maintains a OnePlus 2 kernel and
+Android stack. The <a href="https://github.com/giannoccarol/android_device_msft_talkman_mainline/tree/ef808f6e943be566d9002bea97bd27a8d7478100">Lumia 950 device port</a> uses the <strong>same
+MSM8992 and Adreno 418</strong> as the Nexus, extending that related MSM8994 work.
+Its maintainer reports Android running with display, GPU, networking, audio,
+charging and other hardware since December 26, 2026. Downloadable releases
+exist, but <strong>those results have not been independently reproduced here</strong>.
+No Lumia image or firmware was installed, booted or downloaded for the Nexus.</p>
+<p>Sources checked and pinned:</p>
+<ul>
+<li>Lumia kernel: <strong><code>0d7630265ee36b120c43c294e3f1492869a97c64</code></strong>, branch
+  <code>lineage-24-talkman</code>, December 28, 2026. Its actual
+  <a href="https://github.com/giannoccarol/linux/blob/0d7630265ee36b120c43c294e3f1492869a97c64/Makefile">Makefile</a> says <strong>7.3.0-rc2</strong>, despite shorter "Linux 7.3"
+  descriptions in release material.</li>
+<li>Lumia Android device tree: <strong><code>ef808f6e943be566d9002bea97bd27a8d7478100</code></strong>.</li>
+<li>OnePlus kernel base checked: <strong><code>b5e4837044db69b14f4e6b25a7ed8d735f3e8945</code></strong>,
+  December 22. Recent commits address MDP5 command-mode transfer completion,
+  recovery and tear-check, not merely imported upstream history.</li>
+<li>Community/Lumia Mesa branch checked: <strong><code>73138a76a63b4b73fd787f43ce2bbb6dc1815a65</code></strong>.</li>
+</ul>
+<p>The Nexus board DTSI in the pinned Lumia kernel is <strong>byte-identical to the
+checked upstream Nexus DTSI</strong>. The project has not silently completed bullhead:
+it adds shared SoC infrastructure and Lumia-specific board work.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Concrete reusable evidence in the fork</th>
+<th>Nexus difference / remaining work</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Boot and CPU</td>
+<td>Lumia has six-core operation reported, CPU clocks/voltage/interconnect code and a complete board configuration</td>
+<td>The Lumia CPU path expects <strong>PSCI</strong>; the Nexus DT still removes it. <a href="https://github.com/LineageOS/android_kernel_lge_bullhead/blob/65a266ae3d341b04bcf70250c7fa1f28cf687425/drivers/soc/qcom/cpu_ops.c">Vendor Nexus CPU operations</a> instead use <code>qcom,8994-arm-cortex-acc</code>, <a href="https://github.com/LineageOS/android_kernel_lge_bullhead/blob/65a266ae3d341b04bcf70250c7fa1f28cf687425/drivers/soc/qcom/scm-boot.c">SCM boot calls</a> and SoC power sequencing. One-core bring-up may defer SMP, not fix firmware differences, cpufreq or suspend.</td>
+</tr>
+<tr>
+<td>Boot chain and RAM</td>
+<td>Lumia build config explicitly documents <strong>lk2nd</strong> loading and its own DT/image placement; firmware reservations and logs are described</td>
+<td>Stock Nexus fastboot/boot-image handoff, the rev_1.0 versus 0xb64 discrepancy and its carveouts remain separate. Do not copy Lumia UEFI/modem/reserved-memory maps.</td>
+</tr>
+<tr>
+<td>Observation</td>
+<td>Fork <code>mmo_defconfig</code> enables <strong>PSTORE_RAM, PSTORE_CONSOLE, PSTORE_PMSG and built-in USB configfs/ACM</strong></td>
+<td>Better starting config than the inspected 6.16 package, but Lumia ramoops is at a different address/layout. The Nexus stock log reader still needs an end-to-end custom-kernel test. Built-in USB functions do not prove enumeration.</td>
+</tr>
+<tr>
+<td>Display controller</td>
+<td><a href="https://github.com/giannoccarol/linux/blob/0d7630265ee36b120c43c294e3f1492869a97c64/drivers/gpu/drm/msm/disp/mdp5/mdp5_cfg.c">MDP5 source</a> has an explicit <code>msm8992_config</code>, <strong>34 shared-memory blocks</strong>, matching the vendor SoC description, and its own hardware-revision entry</td>
+<td>SoC-variant support no longer needs inventing from scratch. Enable/connect the Nexus display pipeline, validate bandwidth/interrupts and actual operation.</td>
+</tr>
+<tr>
+<td>DSI / PLL / PHY</td>
+<td><a href="https://github.com/giannoccarol/linux/blob/0d7630265ee36b120c43c294e3f1492869a97c64/drivers/gpu/drm/msm/dsi/dsi_cfg.c">Host config</a> includes the MSM8992 addresses; <a href="https://github.com/giannoccarol/linux/blob/0d7630265ee36b120c43c294e3f1492869a97c64/drivers/gpu/drm/msm/dsi/phy/dsi_phy_20nm.c">20nm PHY code</a> has an explicit 8992 variant with PLL support and matching register bases; <a href="https://github.com/giannoccarol/linux/blob/0d7630265ee36b120c43c294e3f1492869a97c64/arch/arm64/boot/dts/qcom/msm8992.dtsi">SoC DT</a> connects them</td>
+<td>Adapt Nexus supplies, lane/clock/TE settings and single-link operation. Lumia's Samsung panel is <strong>dual-DSI</strong>; the Nexus preferred JDI setup uses DSI0 and disables DSI1.</td>
+</tr>
+<tr>
+<td>Display memory translation</td>
+<td><a href="https://github.com/giannoccarol/linux/blob/0d7630265ee36b120c43c294e3f1492869a97c64/drivers/iommu/arm/arm-smmu/qcom_iommu.c">IOMMU driver</a> contains an actual <code>qcom,msm8992-mdp-iommu</code> match and variant-specific code, not just a DT label</td>
+<td>Nexus firmware handoff, context/stream settings, memory reservations and power ordering must still be verified. Existence of Lumia-compatible code is not proof of identical secure-firmware behavior.</td>
+</tr>
+<tr>
+<td>Panel / bias / touch</td>
+<td>Fork has a <a href="https://github.com/giannoccarol/linux/blob/0d7630265ee36b120c43c294e3f1492869a97c64/drivers/gpu/drm/panel/panel-jdi-jd35695.c">JD35695 command-mode panel driver</a> from OnePlus 2, plus working RMI4-family references on Lumia</td>
+<td>Useful adaptation base, <strong>not an exact JD35695B/Nexus module driver</strong>. Its commands, timings and power assumptions differ. Nexus still needs its DW8768 bias and rails/reset ordering, PMI8994 WLED and RMI4 address/config. No exact DW8768 driver found in the checked regulator directory.</td>
+</tr>
+<tr>
+<td>GPU</td>
+<td>Exact <a href="https://github.com/giannoccarol/linux/blob/0d7630265ee36b120c43c294e3f1492869a97c64/drivers/gpu/drm/msm/adreno/a4xx_catalog.c">A418 kernel entry</a>: chip ID, <strong>512 KiB GMEM</strong>, firmware names; shared SoC GPU/power/IOMMU work</td>
+<td>Large improvement over the vanilla catalog. Exact complete userspace path remains unverified: the checked community Mesa device catalog still names 405/420/430, not an explicit 418 entry. Maintainer-reported graphics is not a locally reproduced stack; initial 2D bring-up need not depend on acceleration.</td>
+</tr>
+<tr>
+<td>Wi-Fi / PCIe</td>
+<td>Fork MSM8992 DT describes PCIe0 and PHY; Lumia uses QCA6174A with ath10k and documents power sequencing</td>
+<td>Same chipset family and SoC host are valuable. Nexus vendor wiring/calibration must be used: both sources use PM8994 GPIO 9 for a WLAN rail, but the Nexus bootstrap is TLMM <strong>1</strong>, versus Lumia <strong>112</strong>, with other enable/reset details to translate.</td>
+</tr>
+<tr>
+<td>USB-C / primary charging</td>
+<td>Shared USB/PHY support and <a href="https://github.com/giannoccarol/linux/blob/0d7630265ee36b120c43c294e3f1492869a97c64/drivers/power/supply/qcom-smbchg.c">PMI8994 charger code</a>, including temperature-zone and battery-policy inputs</td>
+<td>Nexus has <strong>FUSB301</strong>, not Lumia's <strong>UC120</strong> controller, plus SMB1358 parallel charging. Neither exact FUSB301 nor SMB1358 driver was found in the checked fork directories. Correct source/current/role and pack-specific policy remain safety gates.</td>
+</tr>
+<tr>
+<td>Fuel gauge</td>
+<td>Actual <a href="https://github.com/giannoccarol/linux/blob/0d7630265ee36b120c43c294e3f1492869a97c64/drivers/power/supply/qcom-pmi8994-fg.c">PMI8994 fuel-gauge driver</a> reads voltage/current/temperature/capacity and accepts profile/ID data; can retain the existing profile on some identification failures</td>
+<td>Translate the Nexus <strong>BL-T19 BYD/Tocad profiles, ID selection and thermal/current policy</strong>. Do not copy Lumia's BVT5E 3,000 mAh profile. Retaining SRAM on a failure is not proof of correct calibration or charging safety.</td>
+</tr>
+<tr>
+<td>Audio</td>
+<td>Fork supplies <strong>WCD9330</strong> codec and MSM8994/Q6 machine/remote-processor work, not only a similar WCD9335 driver</td>
+<td>Reuse is plausible but requires Nexus ADSP firmware/loading, reservations, codec/microphone/speaker routes and calibration. Lumia's external speaker-amplifier paths are not a Nexus sound card.</td>
+</tr>
+<tr>
+<td>Sensors and cameras</td>
+<td>Same-SoC CAMSS/VFE/video work and many driver families are present/reported</td>
+<td>Lumia sensors are handled differently; it does not supply the Nexus STM32/nanohub integration. Lumia camera sensors/modules differ from IMX377/OV5693 and their power/calibration. Defer these unless needed.</td>
+</tr>
+<tr>
+<td>Suspend / thermal / reliability</td>
+<td>Substantial measured-fix claims and actual related power/thermal code; very recent releases</td>
+<td>Not a mature, independently validated Nexus power stack. Lumia firmware/idle states and thermal thresholds cannot be copied as policy for this unit.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="revised-judgement">Revised judgement</h3>
+<p><strong>Before this discovery:</strong> a minimal console experiment was plausible, but a
+useful touch appliance appeared to require major new SoC-driver development.</p>
+<p><strong>After inspecting the fork:</strong> a targeted port is more credible. Several
+specific missing implementations already exist, including the correct MDP/DSI
+variant and same-PMIC charger/gauge. Work shifts toward <strong>auditing and adapting
+an existing stack</strong>, adding Nexus board/module support and testing it. That is
+still substantial work, especially for safe power and boot observation; no
+time-to-success estimate or ready-made image is justified.</p>
+<p>The next gates, if separately authorized as an implementation project:</p>
+<ol>
+<li>Select/audit a known community source baseline; reconcile the Nexus DT and
+   stock boot chain. Preserve its reservations and leave unrelated remote
+   processors/peripherals disabled until their configuration is justified.</li>
+<li>Establish observable, bounded one-core initramfs boots, then actual USB
+   transfers. Logging must use the Nexus layout, not Lumia's addresses.</li>
+<li>Adapt the JDI panel family driver to the Nexus commands, rails/bias and
+   backlight. First target <strong>changing CPU-rendered DRM pixels</strong>, then touch;
+   GPU userspace is not a prerequisite.</li>
+<li>Translate Wi-Fi power/reset/PCIe and use the correct device firmware and
+   this board's data. Do not reuse another phone's calibration or identifiers.</li>
+<li>Treat charger/gauge/CC/thermal adaptation as an independent validation
+   project before prolonged or unattended Linux operation. Decide whether
+   primary-only charging is viable through evidence, not by guessing that
+   parallel charging can simply be omitted.</li>
+<li>Only then add GPU, audio, sensors or camera functionality needed by the use
+   case. Different firmware and board policy remain relevant even on the same SoC.</li>
+</ol>
+<p>No whole-kernel build, patch application, custom image, firmware modification
+or phone operation was performed for this comparison. Code presence and
+maintainer claims are not a build test, review of driver safety, upstream merge
+or successful Nexus hardware test.</p>
 <h2 id="hardware-and-support-matrix">Hardware and support matrix</h2>
 <p>The vendor references below use the pinned Android-derived kernel commit
 <code>65a266ae3d341b04bcf70250c7fa1f28cf687425</code> (Lineage 15.1 branch snapshot,
 December 2018). That is a useful source reference, not a claim that its build
-is byte-identical to Google's installed kernel.</p>
+is byte-identical to Google's installed kernel. This table retains the
+<strong>vanilla upstream baseline</strong>, with newly checked community opportunities
+explicitly marked as fork work; the comparison above provides the details.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -254,7 +406,7 @@ is byte-identical to Google's installed kernel.</p>
 <tr>
 <td><strong>USB data controller</strong></td>
 <td>Vendor DWC3/PHY integration; stock ADB and normal bootloader USB observed</td>
-<td>Shared upstream DWC3 node exists. PHY, supplies, role detection and sustained gadget operation must be checked on the actual test kernel. No assumption of working USB serial/network.</td>
+<td>Shared upstream DWC3 node exists; community fork adds more complete SoC/PHY integration. Nexus supplies, role detection and sustained transfers remain untested.</td>
 </tr>
 <tr>
 <td><strong>USB-C connector / CC</strong></td>
@@ -274,7 +426,7 @@ is byte-identical to Google's installed kernel.</p>
 <tr>
 <td><strong>Primary charger</strong></td>
 <td>Live supply driver <strong><code>qpnp-smbcharger</code></strong>; vendor <strong>PMI8994 charger</strong> with board-specific temperature/current/battery policy</td>
-<td>No complete upstream charging path verified for this board. Upstream <code>qcom_smbx</code> lists PMI8998/PM660, not proof of PMI8994 support. Safety-critical integration, not a few voltage properties.</td>
+<td>Vanilla <code>qcom_smbx</code> is not a PMI8994 match; the <strong>community fork does have a PMI8994 charger driver</strong>. Nexus CC, pack and thermal policy still require safety-critical adaptation/testing.</td>
 </tr>
 <tr>
 <td><strong>Parallel charger</strong></td>
@@ -284,17 +436,17 @@ is byte-identical to Google's installed kernel.</p>
 <tr>
 <td><strong>Fuel gauge / battery</strong></td>
 <td>Live BMS driver <strong><code>qcom,qpnp-fg</code></strong>; BL-T19-family 2,700 mAh pack; status/voltage/temp/counter available through Android service</td>
-<td>Need gauge/profile, temperature, termination, low-battery shutdown and calibrated reporting. No safe unattended native-Linux charging or battery-only endurance demonstrated.</td>
+<td><strong>Community PMI8994 gauge implementation exists</strong>; use Nexus profiles/ID and validate units/policy. No safe unattended native-Linux charging or battery endurance demonstrated here.</td>
 </tr>
 <tr>
 <td><strong>Display controller</strong></td>
 <td>Qualcomm MDSS/MDP5-era DSI pipeline in vendor kernel</td>
-<td>DRM/MSM concepts exist, but checked board/shared DT lacks the complete display path. Requires controller/PHY/clocks/IOMMU and transfer integration, not just a panel node.</td>
+<td>Vanilla board lacks complete display integration. <strong>Fork adds explicit MSM8992 MDP5, DSI/PLL/PHY and IOMMU variant support</strong>. This changes the task from inventing those blocks to adapting/validating them on Nexus.</td>
 </tr>
 <tr>
 <td><strong>LCD / panel</strong></td>
 <td>Vendor preferred <strong>JDI JD35695B, 1080x1920, RGB888, 60 Hz, DSI command mode</strong>; selected source includes reset/TE and initialization tables</td>
-<td>Much better identified than EVO's panel. An external generated driver exists, but no working mainline phone display was established. Changing pixels, TE refresh and cold power-on must work, not only a retained splash.</td>
+<td><strong>Fork OnePlus JD35695 driver is a related implementation</strong>, not an exact module match. Port Nexus commands/timings/power; prove changing pixels, refresh and cold start rather than a retained splash.</td>
 </tr>
 <tr>
 <td><strong>Panel bias / backlight</strong></td>
@@ -309,12 +461,12 @@ is byte-identical to Google's installed kernel.</p>
 <tr>
 <td><strong>GPU</strong></td>
 <td>Live <strong>Adreno 418</strong>, stock Qualcomm GLES 3.2 renderer</td>
-<td>Shared A4xx code exists, but checked Linux/Mesa device catalogs name <strong>405/420/430, not 418</strong>. Actual chip-ID mapping and exact enablement remain unverified, in addition to DT, clocks, IOMMU/OCMEM, firmware and power. Do not promise acceleration.</td>
+<td>Vanilla catalogs lack explicit 418. <strong>Community kernel adds exact A418/512 KiB entry and platform work</strong>. Complete userspace remains unverified; the checked Mesa catalog still lacks explicit 418, so neither claim the fork cannot render nor promise acceleration here.</td>
 </tr>
 <tr>
 <td><strong>Wi-Fi</strong></td>
 <td><strong>QCA6174</strong>, vendor/teardown; live PCIe endpoint enumerates, but vendor/device files were not readable</td>
-<td>Upstream ath10k PCI support exists. Missing platform PCIe/power/reset integration and compatible firmware/board data matter; SDIO Wi-Fi instructions for other phones do not apply.</td>
+<td>Upstream ath10k plus <strong>fork MSM8992 PCIe/PHY</strong> are useful foundations. Translate Nexus wiring/reset and firmware/board data, not Lumia GPIOs; no association/traffic test here.</td>
 </tr>
 <tr>
 <td><strong>Bluetooth</strong></td>
@@ -324,7 +476,7 @@ is byte-identical to Google's installed kernel.</p>
 <tr>
 <td><strong>Audio</strong></td>
 <td><strong>WCD9330/Tomtom</strong>, SLIMbus, Q6/ADSP, board routing and speaker supplies</td>
-<td>Significant platform/DSP/codec/machine-driver work. WCD9335 upstream code is not an exact WCD9330 match. ALSA availability alone is not working speaker/microphone support.</td>
+<td>Vanilla WCD9335 is not a match; <strong>fork WCD9330 and machine/Q6 code exist</strong>. Nexus routing, firmware, reservations and calibration remain; code availability is not actual playback/recording.</td>
 </tr>
 <tr>
 <td><strong>Sensor hub</strong></td>
@@ -430,8 +582,8 @@ is byte-identical to Google's installed kernel.</p>
 </tr>
 <tr>
 <td>Charger / PMIC / codec</td>
-<td>Vendor source/DT, current driver names, upstream related drivers</td>
-<td>Public full register manuals and safe equivalent implementations for PMI8994/SMB1358/WCD9330. No claim these are intrinsically undocumented or impossible, only not verified here.</td>
+<td>Vendor source/DT, live driver names, and now <strong>fork PMI8994 charger/gauge and WCD9330 implementations</strong></td>
+<td>Verified full register manuals and safe Nexus adaptation. SMB1358 remains a distinct gap; available code has not been audited or validated on this unit.</td>
 </tr>
 <tr>
 <td>Wi-Fi / GPU / remote processors</td>
@@ -543,19 +695,19 @@ or root installation was left behind.</p>
 </tr>
 <tr>
 <td>Minimal native Linux kernel/initramfs experiment</td>
-<td><strong>Worth a bounded investigation.</strong> Upstream DT/storage/serial foundation exists, but DT selection and observation remain real gates.</td>
+<td><strong>Worth a bounded investigation now.</strong> Community config/code improves the starting point; Nexus DT selection, boot handoff and observation still gate it.</td>
 </tr>
 <tr>
-<td>Mainline 2D UI + touch</td>
-<td><strong>Supportable in principle, substantial integration.</strong> Panel commands and a touch-driver family exist; display controller/PHY/refresh, regulators and input configuration still need proven operation.</td>
+<td>Mainline-based 2D UI + touch</td>
+<td><strong>More credible after the Lumia comparison.</strong> Actual MSM8992 display/PHY code and a related JDI panel driver exist. Nexus panel power/commands, input and real refresh still require work.</td>
 </tr>
 <tr>
-<td>Mainline networked touch appliance</td>
-<td><strong>Not demonstrated.</strong> Needs the above plus reliable USB networking or PCIe Wi-Fi, safe charging, thermal control and suspend/runtime-power validation.</td>
+<td>Mainline-based networked touch appliance</td>
+<td><strong>Worth a focused adaptation project, not demonstrated here.</strong> PCIe and primary charger/gauge code reduce invention; Nexus CC/parallel-charger, pack/thermal and reliability validation remain substantial.</td>
 </tr>
 <tr>
 <td>Voice satellite</td>
-<td><strong>Do not assume audio is easy.</strong> WCD9330/Q6/machine routing is a major independent dependency. Android/server-side processing or, eventually, verified USB audio may be more realistic.</td>
+<td><strong>Better source foundation, still later-stage.</strong> Actual WCD9330/Q6 code exists in the fork, but Nexus firmware/routing and recorded/playback tests remain. Android/server processing is still the fastest practical route.</td>
 </tr>
 <tr>
 <td>Complete modern Linux smartphone</td>
@@ -563,13 +715,16 @@ or root installation was left behind.</p>
 </tr>
 </tbody>
 </table></div>
-<h3 id="things-not-solved-by-software-updates">Things not solved by software updates</h3>
+<h3 id="physical-limits-and-support-promises-to-avoid">Physical limits and support promises to avoid</h3>
 <ul>
 <li><strong>USB-C does not mean USB 3.0:</strong> this phone's vendor configuration limits
   the data port to USB 2.0/high speed.</li>
 <li>There is no microSD slot or additional physical RAM to enable in a DTS.</li>
-<li>Mesa documents <strong>no Turnip Vulkan support for A5xx or earlier</strong>. Do not
-  promise hardware Vulkan on Adreno 418; software rendering is a separate issue.</li>
+<li>Upstream <strong>Turnip does not support A4xx</strong>. The community stack separately
+  claims an experimental <strong>fd4vk</strong> implementation and enables it in Android
+  build configuration. That is not upstream Turnip support, conformance or a
+  verified Nexus graphics stack. Lack of Turnip alone is not proof that all
+  possible hardware Vulkan implementations are physically impossible.</li>
 <li>A newer Android security date does not update every old closed firmware
   component or meet modern GrapheneOS device requirements.</li>
 <li>A new DT/kernel does not repair worn eMMC, a deteriorated battery, broken
@@ -635,8 +790,10 @@ them supported just because source or a similar chip's driver exists.</p>
 </tr>
 </tbody>
 </table></div>
-<p>Review again after a concrete shared MSM8992/MSM8994 milestone rather than
-assuming a newer kernel release or a year of elapsed time solves board support.
+<p>The discovered community fork is a concrete shared MSM8992/MSM8994 lead worth
+evaluating now. Review the pinned implementation and exact Nexus blockers
+rather than assuming either that the old package exhausts community progress
+or that a fork's newer version and another board's success solve this phone.
 The separate EVO 3D and TouchPad investigations are useful comparisons, not
 compatibility proofs for this hardware.</p>
 <h2 id="source-map-and-private-evidence-boundary">Source map and private evidence boundary</h2>
@@ -655,6 +812,9 @@ biometrics and firmware binaries are <strong>not published</strong>.</p>
   <a href="https://github.com/LineageOS/android_kernel_lge_bullhead/blob/65a266ae3d341b04bcf70250c7fa1f28cf687425/arch/arm64/boot/dts/lge/msm8992-bullhead-camera.dtsi">camera</a> and <a href="https://github.com/LineageOS/android_kernel_lge_bullhead/blob/65a266ae3d341b04bcf70250c7fa1f28cf687425/arch/arm64/boot/dts/lge/msm8992-bullhead-sound.dtsi">audio routing</a>.</li>
 <li><a href="https://gitlab.nura.eco/nura/pmaports/-/blob/f3eb5b5e4ee38f0b870654f8536e96b3fc61b8e9/device/testing/linux-postmarketos-qcom-msm8994/APKBUILD">Experimental package</a>, <a href="https://gitlab.nura.eco/nura/pmaports/-/blob/f3eb5b5e4ee38f0b870654f8536e96b3fc61b8e9/device/testing/linux-postmarketos-qcom-msm8994/config-postmarketos-qcom-msm8994.aarch64">configuration</a>,
   <a href="https://wiki.nura.eco/wiki/Google_Nexus_5X_(lg-bullhead)">device wiki</a>, <a href="https://wiki.nura.eco/wiki/Qualcomm_Snapdragon_808/810_(MSM8992/MSM8994)">SoC wiki</a>.</li>
+<li><a href="https://github.com/giannoccarol/linux/blob/0d7630265ee36b120c43c294e3f1492869a97c64/arch/arm64/boot/dts/qcom/msm8992-msft-lumia-octagon-talkman.dts">Same-SoC Lumia board</a>, <a href="https://github.com/giannoccarol/linux/blob/0d7630265ee36b120c43c294e3f1492869a97c64/arch/arm64/boot/dts/qcom/msm8992.dtsi">shared SoC additions</a>,
+  <a href="https://github.com/giannoccarol/linux/blob/0d7630265ee36b120c43c294e3f1492869a97c64/.github/README.md">maintainer report</a> and the pinned
+  <a href="https://github.com/giannoccarol/android_device_msft_talkman_mainline/blob/ef808f6e943be566d9002bea97bd27a8d7478100/BoardConfig.mk">Lumia Android build assumptions</a>.</li>
 <li>Existing upstream building blocks: <a href="https://github.com/torvalds/linux/blob/87b69755cfd30f028f8f8822a7f1ea88036f7d88/drivers/gpu/drm/msm/adreno/a4xx_gpu.c">A4xx GPU</a>, <a href="https://github.com/torvalds/linux/blob/87b69755cfd30f028f8f8822a7f1ea88036f7d88/drivers/net/wireless/ath/ath10k/pci.c">ath10k PCI</a>,
   <a href="https://github.com/torvalds/linux/blob/87b69755cfd30f028f8f8822a7f1ea88036f7d88/drivers/media/i2c/ov5693.c">OV5693 sensor</a>, <a href="https://github.com/torvalds/linux/tree/87b69755cfd30f028f8f8822a7f1ea88036f7d88/drivers/iio/imu/bmi160">BMI160</a>, <a href="https://github.com/torvalds/linux/blob/87b69755cfd30f028f8f8822a7f1ea88036f7d88/drivers/iio/magnetometer/bmc150_magn.c">BMM150-family driver</a>,
   <a href="https://github.com/torvalds/linux/blob/87b69755cfd30f028f8f8822a7f1ea88036f7d88/drivers/iio/pressure/bmp280-core.c">BMP280</a>, <a href="https://github.com/torvalds/linux/blob/87b69755cfd30f028f8f8822a7f1ea88036f7d88/drivers/iio/light/rpr0521.c">RPR0521</a>, <a href="https://github.com/torvalds/linux/blob/87b69755cfd30f028f8f8822a7f1ea88036f7d88/drivers/video/backlight/qcom-wled.c">PMI8994 WLED</a>.
