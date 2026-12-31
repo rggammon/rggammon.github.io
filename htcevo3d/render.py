@@ -16,10 +16,14 @@ reports = {
         "Nexus 5X: hardware and Linux prospects",
         "Nexus 5X hardware evidence, vendor and mainline Linux support, documentation gaps, and safe bring-up priorities.",
     ),
+    "lumia920": (
+        "Nokia Lumia 920: hardware and experimental Linux support",
+        "Nokia Lumia 920 hardware evidence, experimental Linux 6.6 port completeness, documentation gaps, and practical reuse limits.",
+    ),
 }
 slug = sys.argv[1] if len(sys.argv) == 2 else "htcevo3d"
 if len(sys.argv) > 2 or slug not in reports:
-    raise SystemExit("Usage: python3 htcevo3d/render.py [htcevo3d|nexus5x]")
+    raise SystemExit("Usage: python3 htcevo3d/render.py [htcevo3d|nexus5x|lumia920]")
 title, description = reports[slug]
 root = Path(__file__).resolve().parents[1] / slug
 body = markdown.markdown(

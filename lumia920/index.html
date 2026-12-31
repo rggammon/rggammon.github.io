@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Nokia Lumia 920 hardware evidence, experimental Linux 6.6 port completeness, documentation gaps, and practical reuse limits.">
+  <link rel="canonical" href="https://ryan.gamnation.net/lumia920/">
+  <link rel="stylesheet" href="../styles.css">
+  <title>Nokia Lumia 920: hardware and experimental Linux support</title>
+</head>
+<body>
+  <main>
+    <nav aria-label="Page links"><a href="../">Research notes</a> &middot;
+      <a href="README.md">Markdown source</a></nav>
+    <article>
+<h1 id="nokia-lumia-920-hardware-and-experimental-linux-support">Nokia Lumia 920: hardware and experimental Linux support</h1>
+<p><strong>Last assessed: 2026-12-30.</strong> This is a hardware/documentation and public-source
+assessment, not an installation guide or a supported firmware release.</p>
+<h2 id="bottom-line">Bottom line</h2>
+<p>The Lumia 920 has an interesting <strong>Linux 6.6-based, USB-connected bring-up
+experiment</strong>. The maintainer reports booting, a visible console, USB networking
+and Dropbear SSH. Actual source contains Lumia device trees, USB adaptations
+and a polling eMMC driver: this is more substantial than a boot-logo demo.</p>
+<p>It is <strong>not a complete Linux phone or standalone touch appliance</strong>. Touch input,
+Wi-Fi, Bluetooth, native display control, GPU acceleration, audio, cameras and
+cellular service are not established by the inspected port. Battery/power
+management is a particularly serious unfinished area: the maintainer reports
+roughly one hour of battery operation and possible discharge even with USB
+connected. Those are reports, not measurements of this handset.</p>
+<p>Best near-term role: a supervised USB-connected ARM/Linux development target,
+<strong>after</strong> validating recovery, storage and power behavior. For the planned
+networked touch/voice appliance, the <a href="../nexus5x/#nexus-versus-lumia-950-what-the-community-fork-changes">Nexus 5X's newer same-SoC community
+foundation</a>
+remains the more promising focus.</p>
+<p>Boot-chain bypasses and UEFI workaround implementation details are deliberately
+outside this report. Their omission does not mean the experimental kernel is
+independent of the existing firmware's hardware setup.</p>
+<h2 id="evidence-boundaries">Evidence boundaries</h2>
+<ul>
+<li>The owner reports an old Lumia 920 running <strong>Windows Phone 8.1</strong>. No USB
+  inventory, model-code readback, battery-health test or Linux boot was performed.</li>
+<li>This assessment targets standard <strong>RM-820/RM-821</strong> Lumia 920 hardware. The
+  exact variant of this unit remains unconfirmed. Do not silently substitute
+  the different Chinese <strong>920T</strong> hardware or a Lumia 950.</li>
+<li><strong>Product fact</strong> means a model specification or repair reference, not a
+  component read from this particular unit.</li>
+<li><strong>Source present</strong> means code/DT/configuration was inspected at the pinned
+  revision; it does not mean it compiles, probes or works reliably on hardware.</li>
+<li><strong>Maintainer-reported</strong> results have not been independently reproduced here.
+  A configured driver is not itself a working-device test.</li>
+<li><strong>Not established</strong> means no adequate implementation/test evidence in the
+  inspected scope, not that the hardware is inherently impossible to support.</li>
+</ul>
+<h2 id="hardware-identity-and-documentation">Hardware identity and documentation</h2>
+<p>Nokia's <a href="https://manager.presspage.com/content/uploads/632/lumia_920_datasheet_final.pdf">original product sheet</a> specifies a 1.5 GHz dual-core
+Snapdragon S4, 1 GB RAM, 32 GB storage and a 4.5-inch 1280 x 768 IPS LCD.
+The experimental project identifies <strong>MSM8960</strong>, with two 32-bit Krait CPUs;
+<a href="https://www.gsmarena.com/nokia_lumia_920-4967.php">model specifications</a> identify the <strong>Adreno 225</strong> GPU.</p>
+<p>This is a different generation from both the <a href="../htcevo3d/">HTC EVO 3D</a> and
+the <a href="../nexus5x/">Nexus 5X</a>. It is not the MSM8992/Adreno 418 platform used by
+the Lumia 950 project. Its board configuration, firmware and drivers are not a
+test substitute for the Nexus.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Area</th>
+<th>What is documented</th>
+<th>What that documentation does not establish</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Product capabilities</td>
+<td>Nokia product sheet: display, memory, connectivity, sensors, camera features and BP-4GW battery</td>
+<td>Exact chip IDs, bus wiring or Linux initialization sequences</td>
+</tr>
+<tr>
+<td>Mechanical repair</td>
+<td><a href="https://www.manualslib.com/manual/3786293/Nokia-Lumia-920.html">Nokia RM-820/RM-821 service manual</a> and <a href="https://www.ifixit.com/Device/Nokia_Lumia_920">iFixit repair guides</a></td>
+<td>A supported Linux hardware abstraction or measured health of this unit</td>
+</tr>
+<tr>
+<td>SoC foundations</td>
+<td>Public MSM8960 DT, Krait startup, clocks, pinctrl, SSBI/RPM and USB code</td>
+<td>A complete Nokia board description or power policy</td>
+</tr>
+<tr>
+<td>Port-specific work</td>
+<td>Pinned source, config, commit history, small release assets and project reports</td>
+<td>Independent runtime verification, a maintained distribution or storage/thermal qualification</td>
+</tr>
+<tr>
+<td>Exact peripherals</td>
+<td>Some physical capabilities are clear; port DT describes PM8921</td>
+<td>Exact touch, WLAN/BT, audio, camera, NFC and sensor silicon has not been reliably established in this assessment</td>
+</tr>
+</tbody>
+</table></div>
+<p>Do not fill the peripheral gaps by copying another MSM8960 phone's chip list.
+Public product specifications are not board-level datasheets.</p>
+<h2 id="hardware-and-support-matrix">Hardware and support matrix</h2>
+<p>The <strong>26 rows</strong> below separate hardware capability from port completeness.
+Board wiring/firmware remains necessary even where Linux has family drivers.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Hardware/function</th>
+<th>Model evidence</th>
+<th>Experimental Linux assessment</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SoC and CPU</td>
+<td>Qualcomm MSM8960, two 1.5 GHz 32-bit Krait cores</td>
+<td>Two CPUs described; <code>CONFIG_SMP=y</code>. A commit is titled "Support dual-core", but both cores online under sustained load is not independently verified.</td>
+</tr>
+<tr>
+<td>RAM</td>
+<td>1 GB nominal</td>
+<td>Memory descriptions exist; this is not a measured usable-memory inventory or a qualified memory map for every revision.</td>
+</tr>
+<tr>
+<td>Internal storage</td>
+<td>32 GB nominal; eMMC controller described in port</td>
+<td>New <code>easy_mmc</code> polling driver implements requests and read/write transfers. Filesystem durability, performance and error recovery unverified.</td>
+</tr>
+<tr>
+<td>Removable storage</td>
+<td>No microSD slot</td>
+<td>No SD-card escape route for the project; do not mistake SoC SDCC nodes for a physical slot.</td>
+</tr>
+<tr>
+<td>Display module</td>
+<td>4.5-inch IPS LCD, 1280 x 768 marketed orientation</td>
+<td>Source's console uses a 768 x 1280 preconfigured buffer. No exact panel driver, modeset, reset or power sequencing established.</td>
+</tr>
+<tr>
+<td>Display controller / DSI</td>
+<td>MSM8960 display-family hardware</td>
+<td>MDP4 and 8960 DSI-PHY options are enabled, but inspected board trees have no connected native display pipeline.</td>
+</tr>
+<tr>
+<td>Backlight</td>
+<td>Physical display capability</td>
+<td>No Lumia-specific brightness/power integration established; inherited visible output is not proof.</td>
+</tr>
+<tr>
+<td>Touchscreen</td>
+<td>Capacitive, high-sensitivity touch is a product feature</td>
+<td>No touchscreen node in the inspected Lumia trees. Exact controller and working input path remain unknown.</td>
+</tr>
+<tr>
+<td>GPU</td>
+<td>Adreno 225 in standard Lumia 920 specifications</td>
+<td><a href="https://github.com/UEFI-code/linux-6.6-lumia920/blob/9872e9316212490b7db8e3371fa1d63bd3394cc5/drivers/gpu/drm/msm/adreno/adreno_device.c">Checked kernel catalog</a> has 200/201/220 entries, not an explicit 225 entry; board has no GPU node. No complete kernel/Mesa path demonstrated.</td>
+</tr>
+<tr>
+<td>USB connector / PHY</td>
+<td>Micro-USB; source describes MSM8960 high-speed ULPI/ChipIdea</td>
+<td>Device mode and USB networking are reported; controller/PHY modifications are present. Host/OTG and reconnect/suspend behavior not established.</td>
+</tr>
+<tr>
+<td>USB repair assembly</td>
+<td><a href="https://www.ifixit.com/Guide/Nokia+Lumia+920+USB+and+Microphone+Replacement/33186">USB port and main microphone are serviced together</a></td>
+<td>More modular than the Nexus 5X's soldered port; replacement availability/quality is not guaranteed.</td>
+</tr>
+<tr>
+<td>Wi-Fi</td>
+<td>Nokia specifies 802.11 a/b/g/n and hotspot capability</td>
+<td>No WLAN board/firmware path demonstrated. Generic <code>WCN36XX=m</code> does not identify the actual radio or prove connectivity.</td>
+</tr>
+<tr>
+<td>Bluetooth</td>
+<td>Nokia product sheet lists Bluetooth 3.1</td>
+<td>Generic BT options are present; Nokia transport/firmware integration and pairing not established.</td>
+</tr>
+<tr>
+<td>Cellular modem</td>
+<td>GSM/WCDMA/LTE capabilities, variant-dependent bands</td>
+<td>No functional Linux telephony stack demonstrated. SoC modem presence is not calls, mobile data or emergency-call support.</td>
+</tr>
+<tr>
+<td>GNSS</td>
+<td>Nokia specifies A-GPS/GLONASS</td>
+<td>No position-fix evidence or Nokia integration established.</td>
+</tr>
+<tr>
+<td>Audio and microphones</td>
+<td>Speaker, earpiece, 3.5 mm jack; Nokia advertises three microphones</td>
+<td>No Nokia sound-card/codec routing and calibration demonstrated. USB networking/SSH is not voice-satellite readiness.</td>
+</tr>
+<tr>
+<td>Rear camera</td>
+<td>PureView/OIS/Carl Zeiss module; marketed as 8.7 MP</td>
+<td>Exact sensor/actuator IDs not established; no Lumia capture/OIS pipeline demonstrated.</td>
+</tr>
+<tr>
+<td>Front camera</td>
+<td>1.3 MP in model specifications</td>
+<td>Exact sensor and working Linux capture not established.</td>
+</tr>
+<tr>
+<td>Accelerometer / compass / gyro</td>
+<td>All listed by Nokia</td>
+<td>No corresponding Nokia sensor nodes or readings established; exact chips unknown.</td>
+</tr>
+<tr>
+<td>Proximity / ambient light</td>
+<td>Both listed by Nokia</td>
+<td>No corresponding board integration or readings established.</td>
+</tr>
+<tr>
+<td>NFC</td>
+<td>Product capability</td>
+<td>Exact controller, firmware and working Linux NFC path not established.</td>
+</tr>
+<tr>
+<td>PMIC and regulators</td>
+<td>Port describes PM8921, SSBI and RPM resources</td>
+<td>Source exists and PMIC response is reported. One board's PM8921 include is commented out; no complete rail policy established.</td>
+</tr>
+<tr>
+<td>Battery / fuel gauge</td>
+<td>Integrated <strong>BP-4GW, 2,000 mAh</strong>, replaceable with disassembly</td>
+<td>No validated Linux state-of-charge, pack-temperature or shutdown policy established. Age/condition of this unit unknown.</td>
+</tr>
+<tr>
+<td>Wired / Qi charging</td>
+<td>Qi is integrated; wired charging is a product feature</td>
+<td>Project-level charging work is not a validated Linux charger/gauge implementation. Safe sustained charging and Qi operation under Linux not demonstrated.</td>
+</tr>
+<tr>
+<td>Thermal / CPU power</td>
+<td>TSENS calibration nodes; RPM/SPM/cpufreq options</td>
+<td>No thermal-zone/trip policy in the inspected board trees; Krait clock-controller option is disabled. Maintainer explicitly reports unfinished RPM/clock work and high drain.</td>
+</tr>
+<tr>
+<td>Buttons / vibration / RTC</td>
+<td>Physical keys, vibration; PM8921 include has keypad/RTC/ADC descriptions</td>
+<td>Keypad block is commented in the simple board; vibrator disabled in PMIC include; include itself is commented there. Working input/RTC cannot be inferred from those definitions.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The internal battery and USB assembly have published repair procedures. That
+makes preservation plausible, not prolonged Linux use safe by default. Do not
+charge or operate a visibly swollen, leaking, damaged or overheating battery.</p>
+<h2 id="what-exactly-was-the-experimental-port">What exactly was the experimental port?</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Stack</th>
+<th>Inspected baseline</th>
+<th>Assessment</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Stock Windows Phone</td>
+<td>Owner reports 8.1; original product shipped with 8</td>
+<td>Existing device state, not inspected or modified here. Obsolete OS is not evidence of a supported modern secure appliance.</td>
+</tr>
+<tr>
+<td>Current vanilla Linux</td>
+<td><a href="https://github.com/torvalds/linux/tree/87b69755cfd30f028f8f8822a7f1ea88036f7d88/arch/arm/boot/dts/qcom">v7.4 ARM Qualcomm DT directory</a> at <code>87b69755cfd30f028f8f8822a7f1ea88036f7d88</code></td>
+<td>MSM8960 family/other-board definitions exist; no Lumia 920-named board file in that complete directory check. Family support is not a Nokia port.</td>
+</tr>
+<tr>
+<td>Experimental fork</td>
+<td><a href="https://github.com/UEFI-code/linux-6.6-lumia920/tree/9872e9316212490b7db8e3371fa1d63bd3394cc5">UEFI-code/linux-6.6-lumia920</a>, <code>try</code>, <code>9872e9316212490b7db8e3371fa1d63bd3394cc5</code></td>
+<td>Actual Makefile is <strong>6.6.0</strong>, not a current 6.6.y maintenance release. Source adaptations and reported USB/SSH bring-up, incomplete peripherals/power.</td>
+</tr>
+<tr>
+<td>Related project</td>
+<td><a href="https://github.com/UEFI-code/LumiaToy/tree/2a256c84102e33a15f0d93e069f1b8b21ad93c3e">UEFI-code/LumiaToy</a>, <code>2a256c84102e33a15f0d93e069f1b8b21ad93c3e</code></td>
+<td>Companion project with prebuilt artifacts/initramfs; not a separate complete Linux distribution. Workaround details excluded here.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="source-and-activity">Source and activity</h3>
+<p>The inspected kernel history has <strong>82 commits</strong>, starting with a standalone
+"First Upload" on 2026-08-01. Later commits add board descriptions, USB changes,
+PMIC work and eMMC transfer fixes; the latest default-branch commit is a README
+update on <strong>2026-08-11</strong>. The companion's latest inspected commit is
+<strong>2026-08-12</strong>. Neither repo was marked archived, but that is not evidence of
+continuing maintenance or an active support team in December.</p>
+<p>This assessment compared the kernel's first upload with the pinned head.
+<strong>That initial upload is not a verified vanilla Linux tag</strong>: no claim is made
+that the resulting diff contains every downstream modification.</p>
+<p>Two kernel release sets exist:</p>
+<ul>
+<li><strong>v1.0.0</strong>, published 2026-08-02: kernel artifact and tiny-board DTB.</li>
+<li><strong>v1.1</strong>, published 2026-08-07: kernel artifact and simple-board DTB.</li>
+</ul>
+<p>Critically, <strong>v1.1 points to <code>f6a9a9b3991a1b2fa3f6099a7e004af843d2520d</code>,
+before the later August 8-10 polling-eMMC work and fixes</strong>. Do not assume its
+downloaded kernel includes everything described at the latest source revision.
+Neither set is a complete phone OS image. No release binary or companion
+initramfs was downloaded, built or executed for this assessment.</p>
+<h3 id="how-complete-was-it">How complete was it?</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Capability</th>
+<th>Evidence at the pinned source</th>
+<th>Completeness judgement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Boot into Linux</td>
+<td>Maintainer reports boot; board/config source and published kernel assets exist</td>
+<td>Credible bring-up report, not reproduced on this unit.</td>
+</tr>
+<tr>
+<td>Second CPU</td>
+<td>Two Krait nodes, SMP configuration and dual-core commit</td>
+<td>Intent/code present; exact DT choice and runtime CPU state not demonstrated here.</td>
+</tr>
+<tr>
+<td>Visible kernel console</td>
+<td><a href="https://github.com/UEFI-code/linux-6.6-lumia920/blob/9872e9316212490b7db8e3371fa1d63bd3394cc5/drivers/video/fbdev/lumiafb.c"><code>lumiafb.c</code></a> actually renders characters into a preconfigured display buffer</td>
+<td>More than a static logo, but not native panel control or proof of a normal interactive graphical framebuffer.</td>
+</tr>
+<tr>
+<td>USB gadget</td>
+<td><a href="https://github.com/UEFI-code/linux-6.6-lumia920/blob/9872e9316212490b7db8e3371fa1d63bd3394cc5/drivers/usb/chipidea/ci_hdrc_msm.c">ChipIdea controller</a> and <a href="https://github.com/UEFI-code/linux-6.6-lumia920/blob/9872e9316212490b7db8e3371fa1d63bd3394cc5/drivers/phy/qualcomm/phy-qcom-usb-hs.c">ULPI PHY</a> adaptations; device-mode DT</td>
+<td>Implemented/reported, still dependent on existing hardware setup and unqualified for lifecycle/power behavior.</td>
+</tr>
+<tr>
+<td>USB networking</td>
+<td>README reports NCM/RNDIS; config enables gadget networking</td>
+<td>Useful reported wired connectivity. NCM function is modular, RNDIS built-in: matching userspace/modules matter.</td>
+</tr>
+<tr>
+<td>SSH userspace</td>
+<td>README reports Dropbear access; companion has an initramfs artifact</td>
+<td>Reported shell, not a reproduced distro/rootfs build or a security-reviewed network appliance.</td>
+</tr>
+<tr>
+<td>eMMC</td>
+<td><a href="https://github.com/UEFI-code/linux-6.6-lumia920/blob/9872e9316212490b7db8e3371fa1d63bd3394cc5/drivers/mmc/host/easy_mmc.c"><code>easy_mmc.c</code></a> and matching enabled board/config path; later transfer/stop-command fixes</td>
+<td>Real implementation, <strong>polling-only, no IRQ/DMA</strong>, oriented to bring-up. Not qualified for writes to valuable storage.</td>
+</tr>
+<tr>
+<td>PMIC / regulators</td>
+<td>Tiny tree and shared SoC descriptions; extra <a href="https://github.com/UEFI-code/linux-6.6-lumia920/blob/9872e9316212490b7db8e3371fa1d63bd3394cc5/arch/arm/boot/dts/qcom/pm8921.dtsi"><code>pm8921.dtsi</code></a></td>
+<td>Partial and inconsistent between board paths. PMIC register access is not charger/gauge/power-policy completeness.</td>
+</tr>
+<tr>
+<td>Thermal / power</td>
+<td>TSENS nodes, generic config; explicit maintainer warning</td>
+<td>Major unfinished area. Approximate one-hour drain and discharge on USB are reports, not measured thresholds.</td>
+</tr>
+<tr>
+<td>Native display / GPU</td>
+<td>DRM/MDP4/DSI config, but no board pipeline/GPU node and no exact A225 catalog entry</td>
+<td>No demonstrated accelerated or independently initialized display path.</td>
+</tr>
+<tr>
+<td>Touch / buttons</td>
+<td>No touch node; commented keypad/PMIC include in simple board</td>
+<td>Not an established standalone touch interface.</td>
+</tr>
+<tr>
+<td>WLAN / Bluetooth</td>
+<td>Generic driver options only in inspected configuration</td>
+<td>No demonstrated wireless networking or pairing.</td>
+</tr>
+<tr>
+<td>Audio / sensors / NFC</td>
+<td>No exact Nokia integration in inspected board descriptions</td>
+<td>Not demonstrated; not solved by compiling generic drivers.</td>
+</tr>
+<tr>
+<td>Cameras / modem / GNSS</td>
+<td>Product hardware capabilities; no port operation evidence</td>
+<td>Not demonstrated; substantial separate integration projects.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Overall: an early development platform with reportedly useful USB networking
+and shell access, plus partial storage/PMIC work.</strong> It is considerably short of
+a complete handset. A single percentage would conceal the difference between
+"Linux runs" and "the phone's display, input and power lifecycle work."</p>
+<h3 id="two-board-descriptions-not-one-finished-hardware-inventory">Two board descriptions, not one finished hardware inventory</h3>
+<p>The source contains:</p>
+<ul>
+<li><a href="https://github.com/UEFI-code/linux-6.6-lumia920/blob/9872e9316212490b7db8e3371fa1d63bd3394cc5/arch/arm/boot/dts/qcom/lumia920.dts"><code>lumia920.dts</code></a>: a hand-written tiny tree with CPUs, memory,
+  interrupt/timer, GPIO, clock/RPM/PMIC, storage and USB descriptions.</li>
+<li><a href="https://github.com/UEFI-code/linux-6.6-lumia920/blob/9872e9316212490b7db8e3371fa1d63bd3394cc5/arch/arm/boot/dts/qcom/lumia920-simple.dts"><code>lumia920-simple.dts</code></a>: a board description using the shared MSM8960
+  include, with TSENS, polling eMMC and USB device mode.</li>
+</ul>
+<p>The tiny tree's standard SDCC1 node has <code>status = "disable"</code>, not the usual
+<code>"disabled"</code> value. The simple tree instead enables a <strong>separate</strong>
+<code>qcom,msm8960-easy-mmc</code> node while inherited standard SDCC1 stays disabled.
+These are different storage paths; do not treat a source node as runtime proof
+or combine both board files indiscriminately.</p>
+<p>The simple tree comments out its PM8921 include and keypad definition. The
+existence of an ADC/RTC/keypad-rich PMIC file elsewhere therefore does <strong>not</strong>
+prove those devices are instantiated by that build.</p>
+<p>The <a href="https://github.com/UEFI-code/linux-6.6-lumia920/blob/9872e9316212490b7db8e3371fa1d63bd3394cc5/arch/arm/configs/lumia920_defconfig">saved configuration</a> is a large multi-platform configuration,
+not a minimal proven Nokia recipe. For example, it enables DRM and several
+unrelated input/battery drivers, but disables <code>CONFIG_KRAITCC</code> and
+<code>CONFIG_QCOM_PM8XXX_XOADC</code>. Configuration entries cannot substitute for
+connected DT resources, firmware, matched modules and actual tests.</p>
+<h2 id="practical-reuse-assessment">Practical reuse assessment</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Intended role</th>
+<th>Current outlook</th>
+<th>Missing gates</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Preservation of stock handset</td>
+<td>Sensible first step</td>
+<td>Confirm model/software and battery condition; preserve data/firmware through an appropriate separate workflow.</td>
+</tr>
+<tr>
+<td>USB-connected Linux learning target</td>
+<td>Most credible Linux role</td>
+<td>Reproduce exact build/rootfs, reliable USB shell, safe recovery and bounded power behavior.</td>
+</tr>
+<tr>
+<td>Wired headless service</td>
+<td>Conceivable experiment, not currently dependable</td>
+<td>Clock/RPM/thermal/charging lifecycle, watchdog/recovery, trustworthy userspace and sustained USB tests.</td>
+</tr>
+<tr>
+<td>Standalone touch terminal</td>
+<td>Not ready</td>
+<td>Native usable display and touch, backlight control and reliable lifecycle.</td>
+</tr>
+<tr>
+<td>Wi-Fi touch appliance</td>
+<td>Substantially incomplete</td>
+<td>All touch-terminal gaps plus exact WLAN wiring/firmware/calibration and connectivity tests.</td>
+</tr>
+<tr>
+<td>Voice satellite</td>
+<td>Substantially incomplete</td>
+<td>Audio capture/playback/routing/calibration plus networking and safe continuous operation.</td>
+</tr>
+<tr>
+<td>Daily-driver cellular phone</td>
+<td>Not supportable from present evidence</td>
+<td>Modem/telephony, cameras, location, power, lifecycle and modern OS/security integration.</td>
+</tr>
+</tbody>
+</table></div>
+<p>A cable is <strong>not</strong> a substitute for power management. The maintainer's own
+drain warning rules out calling this an unattended always-on appliance today.
+The source's eMMC write support is likewise not a reason to experiment on the
+only copy of personal data.</p>
+<h2 id="what-to-establish-before-any-experiment">What to establish before any experiment</h2>
+<ol>
+<li>Confirm the exact RM model and current stock state; assess the aged battery
+   and USB connector without assuming that this unit matches the author's.</li>
+<li>Preserve important data and establish an exact-model recovery path. Firmware
+   availability is not yet verified here; no 920 recovery image has been archived.</li>
+<li>Pin a coherent kernel/DT/config/initramfs combination. Reproduce compilation
+   before claiming source support; do not equate v1.1 with the later head.</li>
+<li>Use bounded supervised tests and RAM-based userspace first; avoid mounting
+   valuable eMMC filesystems writable while qualifying the polling driver.</li>
+<li>Record measurable milestones: kernel identity, online cores, USB reconnects,
+   sustained shell/network transfers and current/temperature behavior.</li>
+<li>Resolve power/thermal and storage reliability before long sessions, then
+   decide whether touch/audio/wireless integration justifies a separate project.</li>
+</ol>
+<p>No bootloader unlock, flashing, disassembly or phone-side action is authorized
+or implied by this documentation update.</p>
+<h2 id="sources-and-preservation">Sources and preservation</h2>
+<p>The public page contains original analysis and source links, not copied
+manuals, firmware, calibration or unique handset identifiers. Small GPL kernel
+source snapshots, their exact paths/commits/hashes and project/release metadata
+are preserved privately for reproducibility. That archive is <strong>not</strong> a full
+kernel checkout, a recovered handset backup or a bootable build environment.</p>
+<p>Primary sources: <a href="https://manager.presspage.com/content/uploads/632/lumia_920_datasheet_final.pdf">Nokia product sheet</a>,
+<a href="https://www.manualslib.com/manual/3786293/Nokia-Lumia-920.html">RM-820/RM-821 service reference</a>, <a href="https://www.ifixit.com/Device/Nokia_Lumia_920">iFixit repairs</a>,
+<a href="https://github.com/UEFI-code/linux-6.6-lumia920/blob/9872e9316212490b7db8e3371fa1d63bd3394cc5/README.md">pinned kernel README</a>, <a href="https://github.com/UEFI-code/linux-6.6-lumia920/releases">kernel releases</a> and
+<a href="https://github.com/torvalds/linux/tree/87b69755cfd30f028f8f8822a7f1ea88036f7d88/arch/arm/boot/dts/qcom">current upstream board directory</a>. The <a href="https://www.gsmarena.com/nokia_lumia_920-4967.php">secondary model
+specifications</a> help identify MSM8960/Adreno 225 and camera resolution;
+they do not identify every component in this particular unit.</p>
+    </article>
+    <footer><p>Evidence-backed notes, not a supported firmware release.
+      <a href="https://github.com/rggammon/rggammon.github.io/tree/master/lumia920">Edit history and source</a></p></footer>
+  </main>
+</body>
+</html>
