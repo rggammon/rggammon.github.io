@@ -849,8 +849,8 @@ explicitly marked as fork work; the comparison above provides the details.</p>
 </tr>
 <tr>
 <td><strong>Touch</strong></td>
-<td>Vendor <strong>Synaptics RMI4</strong>, I2C 2:0020, reset/IRQ, supplies and firmware filename; address enumerated live. Exact silicon/product ID unqueried.</td>
-<td>Upstream RMI4 I2C and F11/F12 support are promising. Translate vendor <code>synaptics,rmi4</code> to applicable <code>syna,rmi4-i2c</code> binding; validate functions, firmware, coordinates and wake behavior. "No upstream touchscreen driver" is too broad.</td>
+<td>Native RMI I2C discovery identifies <strong>Synaptics PLG551</strong>, firmware <strong>2171758</strong>, at the physical I2C2 controller/address 0x20.</td>
+<td>Stock supplies/reset/IRQ adapted to <code>syna,rmi4-i2c</code>; F01/F12 bound and R12 identity/function query passed. Real contact/release/coordinates, gestures, wake and display integration remain untested; no firmware flashing.</td>
 </tr>
 <tr>
 <td><strong>GPU</strong></td>
