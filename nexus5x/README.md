@@ -1,7 +1,8 @@
 # Nexus 5X: hardware and Linux prospects
 
 **Updated January 1, 2027 (December 31 Pacific). A modern Linux kernel and
-short USB shell have now been demonstrated through temporary RAM boots.
+short USB shell, protected eMMC reads and touch-controller discovery have now
+been demonstrated through temporary RAM boots.
 The phone is back on final stock Android, bootloader unlocked; no custom
 kernel, recovery or root filesystem was flashed.**
 
@@ -14,13 +15,14 @@ This is a dated, evidence-based handoff for a Google/LG **Nexus 5X**, codename
 mainline-based kernel package. A recently active community fork now provides
 concrete MSM8992 display/PHY, PCIe, GPU and PMI8994 battery-driver work absent
 from the vanilla baseline. **The first bring-up milestone is achieved: one CPU,
-persistent logs and a bidirectional USB shell. A useful powered touch appliance
+persistent logs, a bidirectional USB shell, basic eMMC reads and Synaptics
+controller/function discovery. A useful powered touch appliance
 still needs substantial board adaptation and validation.** See the
 [Lumia comparison](#nexus-versus-lumia-950-what-the-community-fork-changes).
 
 The working source is preserved in **[rggammon/nexus5x-linux][nexus-fork]**,
 branch **`bullhead-bringup`**, commit
-**`3b0c3dbe6e0a1339a80c148b49fde879ea33fe5e`**.
+**`382cf9cf68c7978ccb0bdb492451985e407fbecd`**.
 [Restart/build instructions][nexus-tools] accompany the exact kernel changes.
 This is a research checkpoint, not a supported OS release or an instruction to
 flash the phone. Raw device records and firmware stay in the owner's private archive.
@@ -62,14 +64,14 @@ OTG or suspend endurance test was performed during this inventory.
 | Live CPU state | **Six present and all six online** on December 30. Earlier idle snapshots showed only four online; that alone was not a failed-core diagnosis. |
 | GPU | Live renderer: Qualcomm **Adreno 418**, OpenGL ES 3.2; SurfaceFlinger reports approximately 60 Hz |
 | RAM | Nominal **2 GB**; stock reports `MemTotal: 1858336 kB` after reservations |
-| Storage | Model family has 16/32 GB eMMC 5.0. This unit's capacity and commercial part number were not established by the unprivileged query. |
+| Storage | Native SDHC1 identified `016G72`, **15,758,000,128 bytes (14.7 GiB)**, 46 GPT partitions; R12 verified two protected direct reads. Full-speed/endurance/write tests remain unperformed. |
 | Current Android | **8.1.0, OPM7.181205.001**, security patch **2018-12-05** |
 | Current kernel | Vendor **3.10.73-g89fd15db99aa** |
 | Bootloader / radio | **BHZ32c** / **M8994F-2.6.42.5.03** |
 | Security state | **Unlocked/orange**, after separately authorized unlock and factory reset. The December 30 locked/green inventory is historical. |
 | Battery | Nominal 2,700 mAh internal replaceable pack; stock reports capacity and temperature. Reached 100% after charging; pack condition/capacity not independently measured. |
 | Installed alternatives | None. The final Google build satisfies the checked unofficial Lineage build's firmware prerequisite, not its complete installation requirements. |
-| Native Linux testing | Linux **7.3.0-rc2-bullhead-diag**, one CPU, logs and short USB shell through `fastboot boot`; stock Android restored after each test; no partitions flashed |
+| Native Linux testing | Linux **7.3.0-rc2-bullhead-diag**, one CPU, logs, USB shell, protected eMMC reads and RMI controller/functions through `fastboot boot`; stock Android restored after each test; no partitions flashed |
 
 ### Revision discrepancy: retain both observations
 
@@ -97,6 +99,8 @@ Lumia pin **`0d7630265ee36b120c43c294e3f1492869a97c64`**, then preserves:
   **`fb9342a6093da17a97668cb0e7d0cd37ada99fc1`**.
 - [Portable diagnostic tools and handoff][nexus-tools-commit]:
   **`3b0c3dbe6e0a1339a80c148b49fde879ea33fe5e`**.
+- [Staged eMMC/touch discovery checkpoint][nexus-discovery-commit]:
+  **`382cf9cf68c7978ccb0bdb492451985e407fbecd`**.
 
 The tools include the native console-independent PID 1, static BusyBox shell
 configuration, build/packaging/host tests, physical-port capture and local
@@ -115,6 +119,11 @@ logs are not in the public repository.
 | R5 | GDSC/GCC/UART/DWC3/serial-gadget drivers bind; **host USB still absent**, showing that driver readiness is not physical enumeration |
 | R6 | Nexus stock-backed routing, PHY tuning/PLL, resets and clocks supplied; host detected **0525:a4a7** and opened **ttyACM0**. No data/shell claim; capture hot-unplug ENODEV bug subsequently fixed |
 | R7 | **Short bidirectional USB shell passed:** BusyBox ash prompt, one complete read-only kernel/CPU query, child exit status 0, normal stock recovery. Capture completed successfully |
+| R8 | SDHC1/card/46 GPT partitions identified; helper incorrectly assumed `mmcblk0` rather than the DT's `mmcblk1`, failing before block access. Stock recovered |
+| R9 | Corrected eMMC-only helper candidate; **not booted** because the owner selected combined touch discovery |
+| R10 | Combined kernel/USB/control/recovery worked; host tty permissions and a 2151-byte command versus ash's 1024-byte line limit prevented staged subsystem tests |
+| R11 | Packaged RAM script loaded both driver stacks. eMMC enumerated; Synaptics PLG551 F01/F12 bound and an input device registered. Explicit queries failed on one-hop MMC and `rmi` versus `rmi4` sysfs assumptions; stock recovered at the 90-second window |
+| R12 | **Both explicit queries passed:** protected direct eMMC reads and complete physical-controller RMI identity/functions. Shell exit **0 at 8.513 seconds**, normal stock recovery and uniquely new log; no panic, flash or eMMC data write |
 
 The actual R7 response, distinct from command echo:
 
@@ -132,7 +141,27 @@ success even though the kernel version stayed the same.
 
 ### Exact restart point
 
-The hardware-tested R7 image was **2,871,296 bytes**, SHA-256
+The latest hardware-tested **R12** image is **3,522,560 bytes**, SHA-256
+**`b3648b6efd26bdb5cb747406b1c011c1d38af6ab4ef6ea6eae19dac40bc74630`**.
+Its portable tools have **37 passing host tests** and repeatable packaging.
+It keeps the R7 supervisor and explicitly loads MMC first, then QUP/RMI from a
+short `exec` launcher for a RAM script. No drivers are automatically loaded.
+
+- **Storage:** verified internal `mmcblk1` controller path and major/minor,
+  kernel read-only flag **1**, two aligned **4096-byte direct reads**, identical
+  results. Raw block contents are not printed and no storage filesystem is
+  mounted. The controller is limited to **50 MHz** with HS400 omitted; the
+  kernel's HS200 label does not prove full-speed reliability or throughput.
+- **Touch:** physical **f9924000 I2C / address 0x20**, manufacturer **1**,
+  product **PLG551**, firmware **2171758**. Functions **01, 12, 1a, 34, 51, 54,
+  55** enumerated. F01/F12 bound on R11 and R12; contact/release/coordinate,
+  gesture and multitouch tests have **not** been performed. F34's appearance in
+  the controller table is not firmware flashing; its driver remains disabled.
+- **Recovery:** R12 exited the supervised shell cleanly and restored expected
+  stock Android/kernel/unlocked state. Initial DropBox retrieval was too early;
+  a delayed read-only retry obtained exactly one new log without another boot.
+
+The earlier hardware-tested **R7** USB-only image was **2,871,296 bytes**, SHA-256
 **`6a651cdb50ac620175d9baec988d8d082220edc45923f32709b9385597592b2b`**.
 The committed portable recipe reproduced these exact bytes with the recorded
 toolchain and local private stock validation inputs; **26 included host tests
@@ -140,15 +169,15 @@ passed**. The earlier experimental harness had additional log-selection tests
 that remain in the private archive. No double clean kernel rebuild or broad
 upstream regression suite is claimed.
 
-The image intentionally omits eMMC/network/display/audio, CPU scaling/idle,
-system suspend and charger/gauge drivers. Its root USB shell is unauthenticated
+R12 intentionally omits network/display/audio, CPU scaling/idle, system
+suspend and charger/gauge drivers. Its root USB shell is unauthenticated
 and only suitable for the trusted attached development host. Proc/sysfs are
 mounted read-only; arbitrary root-shell commands are still not harmless.
 
 Native PID 1 requests reboot when the child exits or after a **90-second
 monotonic window**, without blocking on a stuck child. This is **not a hardware
-watchdog or guaranteed recovery**. Only the short, clean-exit path was measured
-on the phone; timeout/error paths were host-tested with mocked syscalls.
+watchdog or guaranteed recovery**. Both short clean-exit and 90-second
+recovery paths were measured; that does not guarantee recovery from a hung driver.
 All owned ADB/capture helpers were stopped after each test.
 
 To resume, use the pinned [tools documentation][nexus-tools]. Prepare the
@@ -156,7 +185,7 @@ owner's original stock boot image locally for validation, install the recorded
 ARM64 build tools, obtain the official pinned GPL BusyBox source, and rebuild
 outside the checksum-tracked archive. A different toolchain may fail the tested
 binary identity check; a new binary needs its own validation and approved test.
-First repeat the bounded USB-shell/stock-recovery control. Do not flash storage
+Keep the bounded USB-shell/stock-recovery control and validated staged queries. Do not flash storage
 or copy Lumia ROMs, firmware, battery policy or calibration.
 
 ### Future work and stop conditions
@@ -165,8 +194,8 @@ or copy Lumia ROMs, firmware, battery policy or calibration.
 | --- | --- |
 | Reliable diagnostics | Repeat short boots; inspect remaining RPM interconnect **-6** votes and disabled suppliers. Test longer USB transfers/replug only as separately bounded experiments |
 | Power before prolonged use | Audit driver probe writes; establish Nexus temperature readings and BL-T19 ID/profile, FUSB301 source/current detection and SMB1358 ownership. Validate conservative primary charging, missing/stale-data inhibition, termination/fault/unplug and low-battery shutdown |
-| Storage | Enable Nexus eMMC initially read-only; establish capacity and stable reads before any layout/filesystem changes |
-| Display and touch | Translate JD35695B commands/reset/TE, DW8768 bias and WLED sequence; prove changing CPU-rendered DRM pixels and correct RMI4 coordinates. GPU is not a prerequisite |
+| Storage | Initial capacity/protected direct-read gate passed. Retain conservative limits; larger reads, speed/endurance and all writes/filesystems remain separate work |
+| Display and touch | RMI controller/F01/F12 gate passed; real coordinates/events still untested. Translate JD35695B commands/reset/TE, DW8768 bias and WLED; prove changing CPU-rendered DRM pixels. GPU is not a prerequisite |
 | Wi-Fi | PCIe0/QCA6174 enable/reset/power, correct device firmware/board data; prove association, traffic and reconnect, not just probe |
 | Audio | Nexus ADSP memory/firmware, WCD9330 and microphone/speaker routes/calibration; prove real capture/playback |
 | CPU efficiency and optional features | Qualcomm vendor secondary-CPU startup or an audited second-stage handoff; see the G4/OnePlus findings below before choosing. Lumia PSCI is not a Nexus drop-in. cpufreq/idle/suspend, GPU/Mesa, nanohub, cameras and telephony remain distinct projects |
@@ -293,28 +322,33 @@ conditional on that success; hotplug, cpufreq and suspend are separate.
 If the route requires unverified privileged firmware modifications, defer it
 rather than consume the boot budget on blind attempts.
 
-### Revised 10-20-boot unknown-clearing plan
+### Active approximately ten-boot unknown-clearing campaign
 
-These are **future custom test boots**, each separately approved and supervised;
+These are **custom test boots**, each separately approved and supervised;
 stock recovery is an additional reboot. Source preparation, static checks and
 builds happen **outside** this budget. No tests are authorized by this document.
 Keep the known-good USB/log/recovery path and short windows, with stock battery/
 temperature checks between attempts; no prolonged or unattended operation.
 
-**First ten boots:**
+The owner selected eMMC first, a few multicore boots and a few display boots,
+sharing already-qualified secondary tests where safe. **Four campaign boots
+have been used: R8, R10, R11 and R12.** R9 was built but never booted. Basic
+eMMC reads and touch-controller/function discovery are now measured; two
+attempts exposed tooling assumptions rather than phone hardware blockers.
+
+**Next roughly six boots; ten total is a review point, not a hard limit:**
 
 | Allocation | Question / stop criterion |
 | --- | --- |
-| **2: eMMC** | Does the controller identify/read stable storage with Nexus supplies? Stop at an unresolved, reproducible power/reset/tuning/I/O blocker; no filesystem/partition writes |
-| **2: touch** | Does RMI identity/function discovery work, then real contact/release/coordinates? Stop rather than attempting firmware replacement or guessed shared-rail changes |
-| **4: display** | Stage infrastructure/IOMMU, exact panel-power adaptation, moving pixels, then a fresh init or focused retest. Stop if evidence implicates unverified secure setup or unsafe bias assumptions |
-| **2: reserve** | Reconfirm the most informative failure/fix or the working baseline. Do not spend them on easy unrelated feature badges |
+| **2-3: multicore** | Audit the vendor Qualcomm CPU-start/SCM/ACC path and exact firmware assumptions before booting. First prove one additional A53 executing work, then another CPU/cluster or one evidence-led fix. No automatic qhyp payload, replacement secure firmware or suspend experiment |
+| **2-3: display** | Stage infrastructure/IOMMU, exact Nexus panel-power adaptation and changing CPU-rendered pixels. Stop at unverified secure setup or unsafe bias assumptions; no GPU prerequisite |
+| **Shared secondary tests** | Carry the verified protected eMMC/RMI query when it does not obscure the primary failure. Add actual touch events only after source/config review; keep CPU-start and new display-power changes in different images |
 
-**Up to ten additional boots, only if the first phase yields useful evidence:**
+**Optional follow-up only if useful evidence justifies more boots:**
 
 | Allocation | Conditional question |
 | --- | --- |
-| **3: multicore** | Only after source eligibility review: Nexus-specific handoff/startup, one additional A53 executing work, then A57 cluster or one focused failure retest. No automatic qhyp payload or suspend experiment |
+| **1-3: focused fixes/control** | Reconfirm a localized CPU/display failure with a new measurable hypothesis or retain a baseline. Do not spend boots on easy unrelated feature badges |
 | **3: Wi-Fi** | PCIe0/link and device enumeration, appropriate Nexus firmware startup, then association/traffic or a focused blocker test. Use Nexus wiring/calibration, not OnePlus PCIe1/GPIOs |
 | **2: display/touch integration** | Fresh power/init and actual interaction or targeted timing/reset fixes; no GPU dependency |
 | **2: reserve** | Recovery/control or a fix with a new measurable hypothesis; reassign unused multicore slots if its source review fails |
@@ -471,7 +505,7 @@ The original implementation gates were:
 No phone operation was performed for the original source-only comparison.
 The later [preserved checkpoint](#preserved-bring-up-checkpoint-what-worked-and-what-did-not)
 records builds, separately approved temporary boots and actual Nexus evidence.
-Only its bounded boot/log/USB milestone is achieved; the remaining gates above
+Its bounded boot/log/USB, basic eMMC-read and RMI-controller milestones are achieved; the remaining gates above
 still require implementation. Source presence and Lumia claims are not a
 review of driver safety, upstream merge or complete Nexus hardware support.
 
@@ -488,7 +522,7 @@ explicitly marked as fork work; the comparison above provides the details.
 | --- | --- | --- |
 | **CPU / SoC** | MSM8992, four A53 plus two A57; all six online live | Basic boot foundations exist. Resolve firmware-compatible secondary-core startup; separately validate frequency scaling, idle, watchdogs and thermals. |
 | **RAM / reservations** | 2 GB nominal; stock memory total captured; shared firmware/modem/splash carveouts | Board DT has reservations and historical overlap fixes. Correct handoff and carveouts remain essential; do not make all physical RAM available. |
-| **eMMC** | Family uses eMMC 5.0; exact unit part/capacity unqueried. A teardown identifies a Toshiba 16 GB part in its sample, not automatically this unit. | Upstream SDHCI and enabled `sdhc1`/HS400 board settings exist. A strong early read-only milestone; writes and reliability still require validation. |
+| **eMMC** | Native tests identify `016G72`, 15,758,000,128 bytes and 46 GPT partitions on this unit. | R12 verified kernel read-only protection and two stable aligned direct reads at the conservative 50 MHz limit. No filesystem/write, full-speed, throughput or endurance claim. |
 | **USB data controller** | Vendor DWC3/PHY integration; stock ADB and bootloader USB; R7 short native USB shell | Nexus PHY/routing/reset/clocks now adapted; real 0525:a4a7/CDC-ACM and one bidirectional query verified. Long sessions, replug, throughput, power/role changes and suspend remain untested. |
 | **USB-C connector / CC** | Vendor **FUSB301**, I2C 5:0021; same address enumerated live. Public manufacturer datasheet exists. | Exact upstream FUSB301 driver was not verified. CC role/current detection is separate from the DWC3 core; nearby FUSB302/303 names are not substitutes. |
 | **USB OTG / power output** | Physical USB-C, vendor role/charger controls | Needs working host role, VBUS control, current limits and no backfeed. Host operation and simultaneous charging are different questions. Do not copy ambiguous wiki OTG badges. |
@@ -774,9 +808,10 @@ Key starting points:
 [vendor-cpu]: https://github.com/LineageOS/android_kernel_lge_bullhead/blob/65a266ae3d341b04bcf70250c7fa1f28cf687425/drivers/soc/qcom/cpu_ops.c
 [vendor-scm]: https://github.com/LineageOS/android_kernel_lge_bullhead/blob/65a266ae3d341b04bcf70250c7fa1f28cf687425/drivers/soc/qcom/scm-boot.c
 [nexus-fork]: https://github.com/rggammon/nexus5x-linux/tree/bullhead-bringup
-[nexus-tools]: https://github.com/rggammon/nexus5x-linux/blob/3b0c3dbe6e0a1339a80c148b49fde879ea33fe5e/tools/bullhead/README.md
+[nexus-tools]: https://github.com/rggammon/nexus5x-linux/blob/382cf9cf68c7978ccb0bdb492451985e407fbecd/tools/bullhead/README.md
 [nexus-kernel-commit]: https://github.com/rggammon/nexus5x-linux/commit/fb9342a6093da17a97668cb0e7d0cd37ada99fc1
 [nexus-tools-commit]: https://github.com/rggammon/nexus5x-linux/commit/3b0c3dbe6e0a1339a80c148b49fde879ea33fe5e
+[nexus-discovery-commit]: https://github.com/rggammon/nexus5x-linux/commit/382cf9cf68c7978ccb0bdb492451985e407fbecd
 [g4-mr]: https://gitlab.nura.eco/nura/pmaports/-/merge_requests/4344
 [g4-wiki]: https://wiki.nura.eco/index.php?title=LG_G4_International_(lg-h815)&oldid=101134
 [op2-wiki]: https://wiki.nura.eco/wiki/OnePlus_Two_(oneplus-oneplus2)
