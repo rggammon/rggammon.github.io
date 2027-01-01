@@ -1,6 +1,6 @@
 # Nexus 5X: hardware and Linux prospects
 
-**Updated January 1, 2027 (December 31 Pacific). A modern Linux kernel and
+**Updated January 1, 2027. A modern Linux kernel and
 short USB shell, protected eMMC reads and touch-controller discovery have now
 been demonstrated through temporary RAM boots.
 The phone is back on final stock Android, bootloader unlocked; no custom
@@ -20,7 +20,12 @@ controller/function discovery. A useful powered touch appliance
 still needs substantial board adaptation and validation.** See the
 [Lumia comparison](#nexus-versus-lumia-950-what-the-community-fork-changes).
 
-The working source is preserved in **[rggammon/nexus5x-linux][nexus-fork]**,
+**Current decision:** retain the demonstrated **single-core** configuration.
+Multicore/PSCI experiments are deferred; keep the alternatives below for a
+manual reassessment if community work advances during **2027**. Display, real
+touch input and networking can be investigated without first solving SMP.
+
+The hardware-tested source checkpoint is preserved in **[rggammon/nexus5x-linux][nexus-fork]**,
 branch **`bullhead-bringup`**, commit
 **`382cf9cf68c7978ccb0bdb492451985e407fbecd`**.
 [Restart/build instructions][nexus-tools] accompany the exact kernel changes.
@@ -198,7 +203,7 @@ or copy Lumia ROMs, firmware, battery policy or calibration.
 | Display and touch | RMI controller/F01/F12 gate passed; real coordinates/events still untested. Translate JD35695B commands/reset/TE, DW8768 bias and WLED; prove changing CPU-rendered DRM pixels. GPU is not a prerequisite |
 | Wi-Fi | PCIe0/QCA6174 enable/reset/power, correct device firmware/board data; prove association, traffic and reconnect, not just probe |
 | Audio | Nexus ADSP memory/firmware, WCD9330 and microphone/speaker routes/calibration; prove real capture/playback |
-| CPU efficiency and optional features | Qualcomm vendor secondary-CPU startup or an audited second-stage handoff; see the G4/OnePlus findings below before choosing. Lumia PSCI is not a Nexus drop-in. cpufreq/idle/suspend, GPU/Mesa, nanohub, cameras and telephony remain distinct projects |
+| CPU efficiency and optional features | **SMP/PSCI work deferred; retain one core.** Preserve vendor startup, spin-table and PSCI-shim alternatives for a 2027 reassessment. cpufreq/idle/suspend, GPU/Mesa, nanohub, cameras and telephony remain separate, unverified work |
 
 For battery/charging/thermal support, a rough planning allowance is **six
 milestone builds, perhaps 8-15 image revisions including debugging**, plus
@@ -215,8 +220,8 @@ software fault logic; use mocks and appropriate controlled validation.
 ## G4 and OnePlus 2: better prior art, not interchangeable phones
 
 **Additional source research: January 1, 2027. No new phone boots or firmware
-operations were performed.** This revises the proposed next experiments, not
-the verified R7 checkpoint. The goal is to locate big blockers, rather than
+operations were performed.** This is source-only evidence, separate from the
+R7-R12 runtime checkpoints. The goal is to locate big blockers, rather than
 maximize the number of easy feature badges.
 
 ### Pins and evidence quality
@@ -282,45 +287,81 @@ component-assembly failures, then correct panel rails/reset/bias/commands, then
 splash, backlight or successful driver probe is not success. GPU acceleration
 is not needed for this initial result.
 
-### Multicore: concrete code exists, but the current helper is not generic
+### PSCI and multicore: deferred; retain single-core
 
-The [lk2nd source][peer-cpu-boot] contains a real MSM8994 startup sequence based
-on public vendor code: register a secondary entry with Qualcomm SCM, initialize
-cluster/core power, then release cores. Its [spin-table code][peer-spin-table]
-can place a holding loop in reserved memory and rewrite CPU release addresses/
-enable methods for Linux. That is another possible route besides putting all
-startup logic into the Linux kernel.
+**Owner decision, January 1, 2027:** leave this uncertain area aside for now,
+keep `maxcpus=1`, and focus on other hardware topics. The PSCI shim remains an
+interesting research option, not an approved experiment. Reassess manually if
+relevant community work advances during 2027; no scheduled monitoring or
+promise of a future fix is implied.
 
-However, three findings limit the earlier suggestion of "use the G4 bootloader":
+#### What is actually missing
 
-1. The [device list][peer-devices] lists G4 under `lk2nd-msm8994`, and the build
-   has both G4 and OnePlus board source files, but **bullhead is absent**.
-   OnePlus is present in the actual build rules but missing from that support
-   list, illustrating that documentation and code can differ.
-2. G4's bootloader DT uses **`0xb64,0`**, also observed on this Nexus.
-   That does **not** identify the same board or memory map. Never boot or flash
-   a G4/OnePlus image on the Nexus merely because the IDs/SoC overlap.
-3. Before normal spin-table fallback, the current code may attempt the
-   [qhyp PSCI loader][peer-qhyp-loader]. This is **not proof that original
-   OnePlus firmware provides PSCI**: it installs code into a specific runtime
-   Qualcomm hypervisor layout, changes mappings/dispatch and assumes fixed
-   addresses with limited signature checks. Its source is inspectable, but
-   this is **not a supported generic firmware interface or a safe Nexus
-   drop-in**. Do not enable that automatic path in our bounded experiment.
+PSCI is a firmware-provided CPU/power-management interface, not a feature that
+Linux automatically obtains from the Snapdragon 808. The Nexus board DT
+removes the PSCI node because the stock-firmware path is documented as
+unsupported, while inherited CPU nodes still name `psci`. No usable **native
+PSCI** interface has been established on this phone. This research did not
+probe every firmware version or execute a PSCI shim.
 
-The G4 mainline report does not establish that all six cores worked, which
-bootloader prepared them, or that the current hypervisor payload fits Nexus
-BHZ32c's associated firmware. We did not access protected firmware memory,
-reverse-engineer vendor binaries or execute lk2nd for this research.
+That does **not** mean the hardware cannot run multiple cores: stock Android
+showed six online. The [vendor CPU operations][vendor-cpu] use
+`qcom,8994-arm-cortex-acc`, [SCM boot services][vendor-scm] and SoC-specific
+power sequencing instead. The R7 native log reports **SCM `smc arm 32`**, which
+is distinct from the older legacy-buffer convention and does not by itself
+prevent starting AArch64 CPUs. Missing PSCI is therefore a mainline integration
+gap, not proof that replacing secure firmware is necessary.
 
-A source-only eligibility review should first compare Nexus ACC/LDO/L2/CCI/SCM
-requirements and find dedicated, justified handoff memory. Then choose either
-an audited minimal Qualcomm kernel-startup adaptation or a **Nexus-specific
-second-stage handoff with the firmware-patching path excluded**. Only afterward
-budget a test of one additional A53 doing actual work. An A57-cluster test is
-conditional on that success; hotplug, cpufreq and suspend are separate.
-If the route requires unverified privileged firmware modifications, defer it
-rather than consume the boot budget on blind attempts.
+#### Approaches and alternatives retained for later
+
+| Approach | Why it is interesting | Remaining limits / current decision |
+| --- | --- | --- |
+| **Stay single-core** | Already demonstrated through R12; permits display, touch-input and networking work without CPU-start changes | **Current choice.** Not proof of satisfactory performance, battery life, cpufreq, idle or suspend |
+| **Native Linux Qualcomm CPU startup** | Adapt vendor SCM/ACC/LDO/L2 startup and Linux's holding pen; no native PSCI or full second-stage bootloader required | Needs exact firmware ABI, AArch64 flags, CPU affinity, register resources, coherency and SPM behaviour. Not implemented or tested here |
+| **Nexus-specific lk2nd plus spin-table** | The [newer core helper][peer-cpu-boot] can release CPUs into a reserved holding loop; [spin-table setup][peer-spin-table] publishes the Linux release protocol | Requires a bullhead port, correct boot/PMIC/USB support and dedicated safe memory. Spin-table is not PSCI and does not automatically provide CPU-off/hotplug/suspend |
+| **Runtime qhyp PSCI shim** | The [loader][peer-qhyp-loader] and [PSCI implementation][peer-qhyp-psci] supply an HVC-based PSCI interface by modifying the existing Qualcomm hypervisor in RAM | **Interesting but deferred.** Firmware-specific addresses, mappings and instruction checks are not Nexus compatibility or safety proof. RAM-only modification is not automatically harmless |
+| **Stock/vendor-kernel route** | Stock Android already runs six cores using its vendor interface | A fallback if SMP matters more than the modern kernel; it retains the old kernel/support/security limitations, not a completed modern Linux port |
+| **Different firmware/boot chain** | A compatible firmware stack could theoretically expose native PSCI | No suitable, verified Nexus replacement identified. Lumia/G4/OnePlus firmware is not interchangeable; no firmware flashing proposed |
+
+The shim is **not native vendor PSCI** and is not merely a DT change. It
+installs an implementation into a particular runtime hypervisor layout and
+changes its mappings/dispatch. The pinned OnePlus path may attempt it before
+spin-table fallback. Source availability makes it worth following, but we have
+not accessed protected firmware memory, patched that hypervisor or executed
+lk2nd/shim binaries on the Nexus. Nor does a reported Lumia success establish
+which firmware/helper was used or prove that CPU-off and suspend work here.
+
+#### Source findings that must survive the pause
+
+- The [Lineage snapshot][lineage-lk2nd-pin],
+  `1d53b54c7a8c41f3a5d4b244f9738d954c0109a1`, lists LG G4 but its
+  [CPU-boot selection rules][lineage-smp-rules] do not select MSM8994; the
+  optional helper is omitted. Listed G4 support is **not ready-made SMP proof**.
+  The newer OnePlus snapshot `6f61e0076304889551ba8daceb09cff6044a2385` does
+  select its vendor-derived helper. Neither inspected device list has bullhead.
+- G4 and Nexus can both report board ID **`0xb64,0`**. This does not make their
+  boot images, PMIC configuration or reserved-memory maps interchangeable.
+- Vendor Nexus CPU1's ACC description has **LDO `0xf9071000` first**, then
+  **ACC `0xf909b000`**. The generic lk2nd reader takes the first resource;
+  copying that node without translating the resources targets the wrong block.
+- Our [kernel SCM code][nexus-scm-mc] already marshals the multi-cluster boot
+  command, but its public cold-boot wrapper targets all affinities and passes
+  only the cold-boot flag. The [ABI defines][nexus-scm-flags] separately include
+  the AArch64 flag. A future CPU1 experiment needs explicit masks/flags and
+  firmware status rather than blind reuse of the wrapper or its fallback.
+- The newer helper can return early without a propagated failure; a failed
+  secure read can become zero. L2 wake/PLL failures also need explicit handling.
+  A CPU-on/helper success response is **not proof of CPU arrival**.
+- Firmware-programmed SAW/SPM behaviour can collapse a core on WFI. Disabling
+  Linux cpuidle alone is not proof that a newly started CPU stays alive.
+
+If revisited, require either a reproducible **bullhead** result for the matching
+firmware, or a source-reviewed adaptation with exact resources/ABI, dedicated
+nonconflicting handoff memory, explicit errors and recovery evidence. Start
+with **CPU1 in the existing A53 cluster**, restricting actual startup rather
+than just Linux's maximum CPU count. Prove CPU-pinned computation/coherent
+memory and retained USB/recovery; treat A57 startup, hotplug, cpufreq, CPU-off
+and suspend as separate gates. No such boot is currently planned.
 
 ### Active approximately ten-boot unknown-clearing campaign
 
@@ -330,30 +371,34 @@ builds happen **outside** this budget. No tests are authorized by this document.
 Keep the known-good USB/log/recovery path and short windows, with stock battery/
 temperature checks between attempts; no prolonged or unattended operation.
 
-The owner selected eMMC first, a few multicore boots and a few display boots,
+The owner initially selected eMMC, multicore and display investigations,
 sharing already-qualified secondary tests where safe. **Four campaign boots
 have been used: R8, R10, R11 and R12.** R9 was built but never booted. Basic
 eMMC reads and touch-controller/function discovery are now measured; two
 attempts exposed tooling assumptions rather than phone hardware blockers.
 
-**Next roughly six boots; ten total is a review point, not a hard limit:**
+**Revised focus: single-core display/touch and other hardware topics.** The
+previous multicore allocation is paused, not consumed. Approximately ten total
+boots remains a review point rather than a hard limit; source review and
+separate approval determine each actual test.
 
 | Allocation | Question / stop criterion |
 | --- | --- |
-| **2-3: multicore** | Audit the vendor Qualcomm CPU-start/SCM/ACC path and exact firmware assumptions before booting. First prove one additional A53 executing work, then another CPU/cluster or one evidence-led fix. No automatic qhyp payload, replacement secure firmware or suspend experiment |
-| **2-3: display** | Stage infrastructure/IOMMU, exact Nexus panel-power adaptation and changing CPU-rendered pixels. Stop at unverified secure setup or unsafe bias assumptions; no GPU prerequisite |
-| **Shared secondary tests** | Carry the verified protected eMMC/RMI query when it does not obscure the primary failure. Add actual touch events only after source/config review; keep CPU-start and new display-power changes in different images |
+| **Display first** | Stage infrastructure/IOMMU, exact Nexus panel-power adaptation and changing CPU-rendered pixels on one core. Stop at unverified secure setup or unsafe bias assumptions; no GPU prerequisite |
+| **Actual touch input** | Observe contact/release/coordinates after source/config review; distinguish controller discovery from working interaction and display integration |
+| **Shared secondary tests / other topics** | Carry the verified protected eMMC/RMI query when it does not obscure the primary failure; investigate networking or another justified hardware gate as scope is selected |
+| **Multicore / PSCI** | **Deferred.** Retain the approaches above for a future 2027 reassessment; no CPU-start, shim or secure-firmware experiment now |
 
 **Optional follow-up only if useful evidence justifies more boots:**
 
 | Allocation | Conditional question |
 | --- | --- |
-| **1-3: focused fixes/control** | Reconfirm a localized CPU/display failure with a new measurable hypothesis or retain a baseline. Do not spend boots on easy unrelated feature badges |
+| **1-3: focused fixes/control** | Reconfirm a localized display/input failure with a new measurable hypothesis or retain a baseline. Do not spend boots on easy unrelated feature badges |
 | **3: Wi-Fi** | PCIe0/link and device enumeration, appropriate Nexus firmware startup, then association/traffic or a focused blocker test. Use Nexus wiring/calibration, not OnePlus PCIe1/GPIOs |
 | **2: display/touch integration** | Fresh power/init and actual interaction or targeted timing/reset fixes; no GPU dependency |
-| **2: reserve** | Recovery/control or a fix with a new measurable hypothesis; reassign unused multicore slots if its source review fails |
+| **2: reserve** | Recovery/control or a fix with a new measurable hypothesis; no obligation to use the paused multicore allocation |
 
-This prioritizes **display/touch/storage/CPU/firmware uncertainty**, not full
+This now prioritizes **single-core display/touch/storage/network uncertainty**, not full
 Lumia parity. A reproducible, localized failure is a useful outcome. Two
 attempts at the same unresolved blocker without better evidence should trigger
 a pause and source review. Audio, cameras, nanohub, GPU userspace, full charging
@@ -808,7 +853,7 @@ Key starting points:
 [vendor-cpu]: https://github.com/LineageOS/android_kernel_lge_bullhead/blob/65a266ae3d341b04bcf70250c7fa1f28cf687425/drivers/soc/qcom/cpu_ops.c
 [vendor-scm]: https://github.com/LineageOS/android_kernel_lge_bullhead/blob/65a266ae3d341b04bcf70250c7fa1f28cf687425/drivers/soc/qcom/scm-boot.c
 [nexus-fork]: https://github.com/rggammon/nexus5x-linux/tree/bullhead-bringup
-[nexus-tools]: https://github.com/rggammon/nexus5x-linux/blob/382cf9cf68c7978ccb0bdb492451985e407fbecd/tools/bullhead/README.md
+[nexus-tools]: https://github.com/rggammon/nexus5x-linux/blob/9ebf03c75e4acfb8dac9bb239c4f4085290f2c26/tools/bullhead/README.md
 [nexus-kernel-commit]: https://github.com/rggammon/nexus5x-linux/commit/fb9342a6093da17a97668cb0e7d0cd37ada99fc1
 [nexus-tools-commit]: https://github.com/rggammon/nexus5x-linux/commit/3b0c3dbe6e0a1339a80c148b49fde879ea33fe5e
 [nexus-discovery-commit]: https://github.com/rggammon/nexus5x-linux/commit/382cf9cf68c7978ccb0bdb492451985e407fbecd
@@ -825,3 +870,8 @@ Key starting points:
 [peer-spin-table]: https://github.com/msm8994-mainline/android_external_lk2nd/blob/6f61e0076304889551ba8daceb09cff6044a2385/lk2nd/smp/spin-table/spin-table.c
 [peer-devices]: https://github.com/msm8994-mainline/android_external_lk2nd/blob/6f61e0076304889551ba8daceb09cff6044a2385/Documentation/devices.md
 [peer-qhyp-loader]: https://github.com/msm8994-mainline/android_external_lk2nd/blob/6f61e0076304889551ba8daceb09cff6044a2385/lk2nd/smp/gpl/qhyp-psci/load.c
+[peer-qhyp-psci]: https://github.com/msm8994-mainline/android_external_lk2nd/blob/6f61e0076304889551ba8daceb09cff6044a2385/lk2nd/smp/gpl/qhyp-psci/psci.c
+[lineage-lk2nd-pin]: https://github.com/LineageOS/android_external_lk2nd/tree/1d53b54c7a8c41f3a5d4b244f9738d954c0109a1
+[lineage-smp-rules]: https://github.com/LineageOS/android_external_lk2nd/blob/1d53b54c7a8c41f3a5d4b244f9738d954c0109a1/lk2nd/smp/rules.mk
+[nexus-scm-mc]: https://github.com/rggammon/nexus5x-linux/blob/382cf9cf68c7978ccb0bdb492451985e407fbecd/drivers/firmware/qcom/qcom_scm.c#L426
+[nexus-scm-flags]: https://github.com/rggammon/nexus5x-linux/blob/382cf9cf68c7978ccb0bdb492451985e407fbecd/drivers/firmware/qcom/qcom_scm.h#L97
