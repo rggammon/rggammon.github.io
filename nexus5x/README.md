@@ -169,7 +169,7 @@ or copy Lumia ROMs, firmware, battery policy or calibration.
 | Display and touch | Translate JD35695B commands/reset/TE, DW8768 bias and WLED sequence; prove changing CPU-rendered DRM pixels and correct RMI4 coordinates. GPU is not a prerequisite |
 | Wi-Fi | PCIe0/QCA6174 enable/reset/power, correct device firmware/board data; prove association, traffic and reconnect, not just probe |
 | Audio | Nexus ADSP memory/firmware, WCD9330 and microphone/speaker routes/calibration; prove real capture/playback |
-| CPU efficiency and optional features | Qualcomm vendor secondary-CPU startup rather than Lumia PSCI; then cpufreq/idle/suspend. GPU/Mesa, nanohub, cameras and telephony are distinct unverified projects |
+| CPU efficiency and optional features | Qualcomm vendor secondary-CPU startup or an audited second-stage handoff; see the G4/OnePlus findings below before choosing. Lumia PSCI is not a Nexus drop-in. cpufreq/idle/suspend, GPU/Mesa, nanohub, cameras and telephony remain distinct projects |
 
 For battery/charging/thermal support, a rough planning allowance is **six
 milestone builds, perhaps 8-15 image revisions including debugging**, plus
@@ -182,6 +182,149 @@ not assume that fallback is safe.
 No hours-long or unattended custom-Linux operation is justified yet. Do not
 deliberately overheat, freeze or deeply discharge the old battery to test
 software fault logic; use mocks and appropriate controlled validation.
+
+## G4 and OnePlus 2: better prior art, not interchangeable phones
+
+**Additional source research: January 1, 2027. No new phone boots or firmware
+operations were performed.** This revises the proposed next experiments, not
+the verified R7 checkpoint. The goal is to locate big blockers, rather than
+maximize the number of easy feature badges.
+
+### Pins and evidence quality
+
+| Source | Exact baseline / what it establishes |
+| --- | --- |
+| [G4 mainline introduction][g4-mr] | MR 4344, merged September 29, 2023; head `83f63d1c1b55fcb3a83966438cea6c86e2f4881c`. Maintainer reports pmOS boot and SSH over USB; recipe selects `linux-postmarketos-qcom-msm8994` |
+| [G4 device documentation][g4-wiki] | Archived page explicitly lists **mainline boot, USB network and storage working**, versus downstream touch/display claims. Not an independent local test or a six-core/display proof |
+| [OnePlus kernel][op2-kernel-pin] | `msm8994-mainline/linux`, `perf`, `b5e4837044db69b14f4e6b25a7ed8d735f3e8945`; concrete panel/storage/SoC source already substantially inherited by our Lumia baseline |
+| [OnePlus Android device project][op2-device-pin] | `5685d6f08192f183befc098ea500840fe158c0b3`, `lineage-23.2`; actual build manifest, feature configuration and **lk2nd-prefixed boot packaging**, not just a repository title |
+| [Community lk2nd][peer-lk2nd-pin] | `6f61e0076304889551ba8daceb09cff6044a2385`, branch `oneplus2`, December 22, 2026; actual MSM8994 CPU startup, spin-table handoff and a firmware-specific hypervisor PSCI payload |
+
+The [old OnePlus wiki][op2-wiki] describes a **2021 vendor-3.10** port with
+USB networking/SSH/touch and missing Wi-Fi/DRM. It must not be read as a current
+status matrix for the separate modern kernel. Conversely, the current
+mainline Android source/configuration was inspected but not built or run on a
+OnePlus here, and no independently verified full-feature release was obtained.
+The G4 and OnePlus discoveries are source-backed prior art plus clearly labeled
+maintainer reports, not new Nexus hardware support.
+
+### Storage: a stronger, relatively bounded first experiment
+
+The [current G4 DT][g4-peer-dt] enables SDHC1 with **L20 as vmmc** and **S4 as
+vqmmc**, non-removable eMMC and HS400. The [OnePlus DT][op2-peer-dt] uses the same
+supply roles. This reinforces the existing Nexus controller/regulator starting
+point; it does not justify copying another board's voltages, tuning or memory
+map without checking Nexus vendor data.
+
+The G4 board file and OnePlus JDI panel driver in the pinned `perf` source are
+byte-identical to the corresponding inherited Lumia-baseline files. The whole
+OnePlus board is **not** byte-identical: the inherited Lumia snapshot adds active
+interconnect tags to its CPU descriptions. No hidden new full G4 port needs to
+be imported to obtain those existing drivers.
+
+An informative first storage test would identify the actual part/capacity and
+perform bounded reads without filesystem mounts or partition writes. If it
+fails, record whether it is power, reset/tuning, interconnect or actual I/O.
+Controller probing still performs setup/mode commands; "no data writes" is not
+"no hardware state changes". Do not import the old experimental G4 patch as a
+complete board recipe.
+
+### Display/touch: OnePlus is the closer reference
+
+The [OnePlus display source][op2-peer-dt] wires MDP5, DSI0, the 20 nm PHY,
+four data lanes, TE pinctrl and PMI8994 WLED to the
+[JD35695 command-mode driver][op2-panel-pin]. Its kernel fragment enables the
+actual DRM/MDP5/DSI/panel/IOMMU and RMI4 I2C/F12 drivers.
+
+This is a better implementation template than the Lumia's dual-DSI Samsung
+panel. It is **not the Nexus JD35695B module**: reset GPIO, commands, timing,
+supplies and the Nexus's external DW8768 bias still need their own adaptation.
+The G4's documented mainline results do not fill that display gap.
+
+Touch can be investigated without claiming a working display: first read the
+Nexus controller identity/RMI function table, then observe real finger-down,
+movement, release and coordinate range over USB. Audit panel/shared-power
+dependencies first. Keep the controller's existing firmware; do not enable
+RMI reflashing to make the test work.
+
+Display gates should separately identify multimedia clocks/power/IOMMU or
+component-assembly failures, then correct panel rails/reset/bias/commands, then
+**moving CPU-rendered pixels after a fresh initialization**. A retained Google
+splash, backlight or successful driver probe is not success. GPU acceleration
+is not needed for this initial result.
+
+### Multicore: concrete code exists, but the current helper is not generic
+
+The [lk2nd source][peer-cpu-boot] contains a real MSM8994 startup sequence based
+on public vendor code: register a secondary entry with Qualcomm SCM, initialize
+cluster/core power, then release cores. Its [spin-table code][peer-spin-table]
+can place a holding loop in reserved memory and rewrite CPU release addresses/
+enable methods for Linux. That is another possible route besides putting all
+startup logic into the Linux kernel.
+
+However, three findings limit the earlier suggestion of "use the G4 bootloader":
+
+1. The [device list][peer-devices] lists G4 under `lk2nd-msm8994`, and the build
+   has both G4 and OnePlus board source files, but **bullhead is absent**.
+   OnePlus is present in the actual build rules but missing from that support
+   list, illustrating that documentation and code can differ.
+2. G4's bootloader DT uses **`0xb64,0`**, also observed on this Nexus.
+   That does **not** identify the same board or memory map. Never boot or flash
+   a G4/OnePlus image on the Nexus merely because the IDs/SoC overlap.
+3. Before normal spin-table fallback, the current code may attempt the
+   [qhyp PSCI loader][peer-qhyp-loader]. This is **not proof that original
+   OnePlus firmware provides PSCI**: it installs code into a specific runtime
+   Qualcomm hypervisor layout, changes mappings/dispatch and assumes fixed
+   addresses with limited signature checks. Its source is inspectable, but
+   this is **not a supported generic firmware interface or a safe Nexus
+   drop-in**. Do not enable that automatic path in our bounded experiment.
+
+The G4 mainline report does not establish that all six cores worked, which
+bootloader prepared them, or that the current hypervisor payload fits Nexus
+BHZ32c's associated firmware. We did not access protected firmware memory,
+reverse-engineer vendor binaries or execute lk2nd for this research.
+
+A source-only eligibility review should first compare Nexus ACC/LDO/L2/CCI/SCM
+requirements and find dedicated, justified handoff memory. Then choose either
+an audited minimal Qualcomm kernel-startup adaptation or a **Nexus-specific
+second-stage handoff with the firmware-patching path excluded**. Only afterward
+budget a test of one additional A53 doing actual work. An A57-cluster test is
+conditional on that success; hotplug, cpufreq and suspend are separate.
+If the route requires unverified privileged firmware modifications, defer it
+rather than consume the boot budget on blind attempts.
+
+### Revised 10-20-boot unknown-clearing plan
+
+These are **future custom test boots**, each separately approved and supervised;
+stock recovery is an additional reboot. Source preparation, static checks and
+builds happen **outside** this budget. No tests are authorized by this document.
+Keep the known-good USB/log/recovery path and short windows, with stock battery/
+temperature checks between attempts; no prolonged or unattended operation.
+
+**First ten boots:**
+
+| Allocation | Question / stop criterion |
+| --- | --- |
+| **2: eMMC** | Does the controller identify/read stable storage with Nexus supplies? Stop at an unresolved, reproducible power/reset/tuning/I/O blocker; no filesystem/partition writes |
+| **2: touch** | Does RMI identity/function discovery work, then real contact/release/coordinates? Stop rather than attempting firmware replacement or guessed shared-rail changes |
+| **4: display** | Stage infrastructure/IOMMU, exact panel-power adaptation, moving pixels, then a fresh init or focused retest. Stop if evidence implicates unverified secure setup or unsafe bias assumptions |
+| **2: reserve** | Reconfirm the most informative failure/fix or the working baseline. Do not spend them on easy unrelated feature badges |
+
+**Up to ten additional boots, only if the first phase yields useful evidence:**
+
+| Allocation | Conditional question |
+| --- | --- |
+| **3: multicore** | Only after source eligibility review: Nexus-specific handoff/startup, one additional A53 executing work, then A57 cluster or one focused failure retest. No automatic qhyp payload or suspend experiment |
+| **3: Wi-Fi** | PCIe0/link and device enumeration, appropriate Nexus firmware startup, then association/traffic or a focused blocker test. Use Nexus wiring/calibration, not OnePlus PCIe1/GPIOs |
+| **2: display/touch integration** | Fresh power/init and actual interaction or targeted timing/reset fixes; no GPU dependency |
+| **2: reserve** | Recovery/control or a fix with a new measurable hypothesis; reassign unused multicore slots if its source review fails |
+
+This prioritizes **display/touch/storage/CPU/firmware uncertainty**, not full
+Lumia parity. A reproducible, localized failure is a useful outcome. Two
+attempts at the same unresolved blocker without better evidence should trigger
+a pause and source review. Audio, cameras, nanohub, GPU userspace, full charging
+and suspend are deliberately outside this boot campaign; safe power remains a
+separate prerequisite for long-running use.
 
 ## Four different software support stories
 
@@ -634,3 +777,16 @@ Key starting points:
 [nexus-tools]: https://github.com/rggammon/nexus5x-linux/blob/3b0c3dbe6e0a1339a80c148b49fde879ea33fe5e/tools/bullhead/README.md
 [nexus-kernel-commit]: https://github.com/rggammon/nexus5x-linux/commit/fb9342a6093da17a97668cb0e7d0cd37ada99fc1
 [nexus-tools-commit]: https://github.com/rggammon/nexus5x-linux/commit/3b0c3dbe6e0a1339a80c148b49fde879ea33fe5e
+[g4-mr]: https://gitlab.nura.eco/nura/pmaports/-/merge_requests/4344
+[g4-wiki]: https://wiki.nura.eco/index.php?title=LG_G4_International_(lg-h815)&oldid=101134
+[op2-wiki]: https://wiki.nura.eco/wiki/OnePlus_Two_(oneplus-oneplus2)
+[op2-kernel-pin]: https://github.com/msm8994-mainline/linux/tree/b5e4837044db69b14f4e6b25a7ed8d735f3e8945
+[op2-device-pin]: https://github.com/msm8994-mainline/android_device_oneplus_oneplus2_mainline/tree/5685d6f08192f183befc098ea500840fe158c0b3
+[peer-lk2nd-pin]: https://github.com/msm8994-mainline/android_external_lk2nd/tree/6f61e0076304889551ba8daceb09cff6044a2385
+[g4-peer-dt]: https://github.com/msm8994-mainline/linux/blob/b5e4837044db69b14f4e6b25a7ed8d735f3e8945/arch/arm64/boot/dts/qcom/msm8992-lg-h815.dts
+[op2-peer-dt]: https://github.com/msm8994-mainline/linux/blob/b5e4837044db69b14f4e6b25a7ed8d735f3e8945/arch/arm64/boot/dts/qcom/msm8994-oneplus-oneplus2.dts
+[op2-panel-pin]: https://github.com/msm8994-mainline/linux/blob/b5e4837044db69b14f4e6b25a7ed8d735f3e8945/drivers/gpu/drm/panel/panel-jdi-jd35695.c
+[peer-cpu-boot]: https://github.com/msm8994-mainline/android_external_lk2nd/blob/6f61e0076304889551ba8daceb09cff6044a2385/lk2nd/smp/gpl/msm8994.c
+[peer-spin-table]: https://github.com/msm8994-mainline/android_external_lk2nd/blob/6f61e0076304889551ba8daceb09cff6044a2385/lk2nd/smp/spin-table/spin-table.c
+[peer-devices]: https://github.com/msm8994-mainline/android_external_lk2nd/blob/6f61e0076304889551ba8daceb09cff6044a2385/Documentation/devices.md
+[peer-qhyp-loader]: https://github.com/msm8994-mainline/android_external_lk2nd/blob/6f61e0076304889551ba8daceb09cff6044a2385/lk2nd/smp/gpl/qhyp-psci/load.c

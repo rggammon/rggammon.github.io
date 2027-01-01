@@ -72,6 +72,14 @@ OTG or suspend endurance test was performed during this inventory.</p>
 <li><a href="#future-work-and-stop-conditions">Future work and stop conditions</a></li>
 </ul>
 </li>
+<li><a href="#g4-and-oneplus-2-better-prior-art-not-interchangeable-phones">G4 and OnePlus 2: better prior art, not interchangeable phones</a><ul>
+<li><a href="#pins-and-evidence-quality">Pins and evidence quality</a></li>
+<li><a href="#storage-a-stronger-relatively-bounded-first-experiment">Storage: a stronger, relatively bounded first experiment</a></li>
+<li><a href="#displaytouch-oneplus-is-the-closer-reference">Display/touch: OnePlus is the closer reference</a></li>
+<li><a href="#multicore-concrete-code-exists-but-the-current-helper-is-not-generic">Multicore: concrete code exists, but the current helper is not generic</a></li>
+<li><a href="#revised-10-20-boot-unknown-clearing-plan">Revised 10-20-boot unknown-clearing plan</a></li>
+</ul>
+</li>
 <li><a href="#four-different-software-support-stories">Four different software support stories</a></li>
 <li><a href="#what-mainline-actually-contains">What mainline actually contains</a><ul>
 <li><a href="#what-the-experimental-package-adds">What the experimental package adds</a></li>
@@ -303,7 +311,7 @@ or copy Lumia ROMs, firmware, battery policy or calibration.</p>
 </tr>
 <tr>
 <td>CPU efficiency and optional features</td>
-<td>Qualcomm vendor secondary-CPU startup rather than Lumia PSCI; then cpufreq/idle/suspend. GPU/Mesa, nanohub, cameras and telephony are distinct unverified projects</td>
+<td>Qualcomm vendor secondary-CPU startup or an audited second-stage handoff; see the G4/OnePlus findings below before choosing. Lumia PSCI is not a Nexus drop-in. cpufreq/idle/suspend, GPU/Mesa, nanohub, cameras and telephony remain distinct projects</td>
 </tr>
 </tbody>
 </table></div>
@@ -317,6 +325,187 @@ not assume that fallback is safe.</p>
 <p>No hours-long or unattended custom-Linux operation is justified yet. Do not
 deliberately overheat, freeze or deeply discharge the old battery to test
 software fault logic; use mocks and appropriate controlled validation.</p>
+<h2 id="g4-and-oneplus-2-better-prior-art-not-interchangeable-phones">G4 and OnePlus 2: better prior art, not interchangeable phones</h2>
+<p><strong>Additional source research: January 1, 2027. No new phone boots or firmware
+operations were performed.</strong> This revises the proposed next experiments, not
+the verified R7 checkpoint. The goal is to locate big blockers, rather than
+maximize the number of easy feature badges.</p>
+<h3 id="pins-and-evidence-quality">Pins and evidence quality</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Exact baseline / what it establishes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://gitlab.nura.eco/nura/pmaports/-/merge_requests/4344">G4 mainline introduction</a></td>
+<td>MR 4344, merged September 29, 2023; head <code>83f63d1c1b55fcb3a83966438cea6c86e2f4881c</code>. Maintainer reports pmOS boot and SSH over USB; recipe selects <code>linux-postmarketos-qcom-msm8994</code></td>
+</tr>
+<tr>
+<td><a href="https://wiki.nura.eco/index.php?title=LG_G4_International_(lg-h815)&amp;oldid=101134">G4 device documentation</a></td>
+<td>Archived page explicitly lists <strong>mainline boot, USB network and storage working</strong>, versus downstream touch/display claims. Not an independent local test or a six-core/display proof</td>
+</tr>
+<tr>
+<td><a href="https://github.com/msm8994-mainline/linux/tree/b5e4837044db69b14f4e6b25a7ed8d735f3e8945">OnePlus kernel</a></td>
+<td><code>msm8994-mainline/linux</code>, <code>perf</code>, <code>b5e4837044db69b14f4e6b25a7ed8d735f3e8945</code>; concrete panel/storage/SoC source already substantially inherited by our Lumia baseline</td>
+</tr>
+<tr>
+<td><a href="https://github.com/msm8994-mainline/android_device_oneplus_oneplus2_mainline/tree/5685d6f08192f183befc098ea500840fe158c0b3">OnePlus Android device project</a></td>
+<td><code>5685d6f08192f183befc098ea500840fe158c0b3</code>, <code>lineage-23.2</code>; actual build manifest, feature configuration and <strong>lk2nd-prefixed boot packaging</strong>, not just a repository title</td>
+</tr>
+<tr>
+<td><a href="https://github.com/msm8994-mainline/android_external_lk2nd/tree/6f61e0076304889551ba8daceb09cff6044a2385">Community lk2nd</a></td>
+<td><code>6f61e0076304889551ba8daceb09cff6044a2385</code>, branch <code>oneplus2</code>, December 22, 2026; actual MSM8994 CPU startup, spin-table handoff and a firmware-specific hypervisor PSCI payload</td>
+</tr>
+</tbody>
+</table></div>
+<p>The <a href="https://wiki.nura.eco/wiki/OnePlus_Two_(oneplus-oneplus2)">old OnePlus wiki</a> describes a <strong>2021 vendor-3.10</strong> port with
+USB networking/SSH/touch and missing Wi-Fi/DRM. It must not be read as a current
+status matrix for the separate modern kernel. Conversely, the current
+mainline Android source/configuration was inspected but not built or run on a
+OnePlus here, and no independently verified full-feature release was obtained.
+The G4 and OnePlus discoveries are source-backed prior art plus clearly labeled
+maintainer reports, not new Nexus hardware support.</p>
+<h3 id="storage-a-stronger-relatively-bounded-first-experiment">Storage: a stronger, relatively bounded first experiment</h3>
+<p>The <a href="https://github.com/msm8994-mainline/linux/blob/b5e4837044db69b14f4e6b25a7ed8d735f3e8945/arch/arm64/boot/dts/qcom/msm8992-lg-h815.dts">current G4 DT</a> enables SDHC1 with <strong>L20 as vmmc</strong> and <strong>S4 as
+vqmmc</strong>, non-removable eMMC and HS400. The <a href="https://github.com/msm8994-mainline/linux/blob/b5e4837044db69b14f4e6b25a7ed8d735f3e8945/arch/arm64/boot/dts/qcom/msm8994-oneplus-oneplus2.dts">OnePlus DT</a> uses the same
+supply roles. This reinforces the existing Nexus controller/regulator starting
+point; it does not justify copying another board's voltages, tuning or memory
+map without checking Nexus vendor data.</p>
+<p>The G4 board file and OnePlus JDI panel driver in the pinned <code>perf</code> source are
+byte-identical to the corresponding inherited Lumia-baseline files. The whole
+OnePlus board is <strong>not</strong> byte-identical: the inherited Lumia snapshot adds active
+interconnect tags to its CPU descriptions. No hidden new full G4 port needs to
+be imported to obtain those existing drivers.</p>
+<p>An informative first storage test would identify the actual part/capacity and
+perform bounded reads without filesystem mounts or partition writes. If it
+fails, record whether it is power, reset/tuning, interconnect or actual I/O.
+Controller probing still performs setup/mode commands; "no data writes" is not
+"no hardware state changes". Do not import the old experimental G4 patch as a
+complete board recipe.</p>
+<h3 id="displaytouch-oneplus-is-the-closer-reference">Display/touch: OnePlus is the closer reference</h3>
+<p>The <a href="https://github.com/msm8994-mainline/linux/blob/b5e4837044db69b14f4e6b25a7ed8d735f3e8945/arch/arm64/boot/dts/qcom/msm8994-oneplus-oneplus2.dts">OnePlus display source</a> wires MDP5, DSI0, the 20 nm PHY,
+four data lanes, TE pinctrl and PMI8994 WLED to the
+<a href="https://github.com/msm8994-mainline/linux/blob/b5e4837044db69b14f4e6b25a7ed8d735f3e8945/drivers/gpu/drm/panel/panel-jdi-jd35695.c">JD35695 command-mode driver</a>. Its kernel fragment enables the
+actual DRM/MDP5/DSI/panel/IOMMU and RMI4 I2C/F12 drivers.</p>
+<p>This is a better implementation template than the Lumia's dual-DSI Samsung
+panel. It is <strong>not the Nexus JD35695B module</strong>: reset GPIO, commands, timing,
+supplies and the Nexus's external DW8768 bias still need their own adaptation.
+The G4's documented mainline results do not fill that display gap.</p>
+<p>Touch can be investigated without claiming a working display: first read the
+Nexus controller identity/RMI function table, then observe real finger-down,
+movement, release and coordinate range over USB. Audit panel/shared-power
+dependencies first. Keep the controller's existing firmware; do not enable
+RMI reflashing to make the test work.</p>
+<p>Display gates should separately identify multimedia clocks/power/IOMMU or
+component-assembly failures, then correct panel rails/reset/bias/commands, then
+<strong>moving CPU-rendered pixels after a fresh initialization</strong>. A retained Google
+splash, backlight or successful driver probe is not success. GPU acceleration
+is not needed for this initial result.</p>
+<h3 id="multicore-concrete-code-exists-but-the-current-helper-is-not-generic">Multicore: concrete code exists, but the current helper is not generic</h3>
+<p>The <a href="https://github.com/msm8994-mainline/android_external_lk2nd/blob/6f61e0076304889551ba8daceb09cff6044a2385/lk2nd/smp/gpl/msm8994.c">lk2nd source</a> contains a real MSM8994 startup sequence based
+on public vendor code: register a secondary entry with Qualcomm SCM, initialize
+cluster/core power, then release cores. Its <a href="https://github.com/msm8994-mainline/android_external_lk2nd/blob/6f61e0076304889551ba8daceb09cff6044a2385/lk2nd/smp/spin-table/spin-table.c">spin-table code</a>
+can place a holding loop in reserved memory and rewrite CPU release addresses/
+enable methods for Linux. That is another possible route besides putting all
+startup logic into the Linux kernel.</p>
+<p>However, three findings limit the earlier suggestion of "use the G4 bootloader":</p>
+<ol>
+<li>The <a href="https://github.com/msm8994-mainline/android_external_lk2nd/blob/6f61e0076304889551ba8daceb09cff6044a2385/Documentation/devices.md">device list</a> lists G4 under <code>lk2nd-msm8994</code>, and the build
+   has both G4 and OnePlus board source files, but <strong>bullhead is absent</strong>.
+   OnePlus is present in the actual build rules but missing from that support
+   list, illustrating that documentation and code can differ.</li>
+<li>G4's bootloader DT uses <strong><code>0xb64,0</code></strong>, also observed on this Nexus.
+   That does <strong>not</strong> identify the same board or memory map. Never boot or flash
+   a G4/OnePlus image on the Nexus merely because the IDs/SoC overlap.</li>
+<li>Before normal spin-table fallback, the current code may attempt the
+   <a href="https://github.com/msm8994-mainline/android_external_lk2nd/blob/6f61e0076304889551ba8daceb09cff6044a2385/lk2nd/smp/gpl/qhyp-psci/load.c">qhyp PSCI loader</a>. This is <strong>not proof that original
+   OnePlus firmware provides PSCI</strong>: it installs code into a specific runtime
+   Qualcomm hypervisor layout, changes mappings/dispatch and assumes fixed
+   addresses with limited signature checks. Its source is inspectable, but
+   this is <strong>not a supported generic firmware interface or a safe Nexus
+   drop-in</strong>. Do not enable that automatic path in our bounded experiment.</li>
+</ol>
+<p>The G4 mainline report does not establish that all six cores worked, which
+bootloader prepared them, or that the current hypervisor payload fits Nexus
+BHZ32c's associated firmware. We did not access protected firmware memory,
+reverse-engineer vendor binaries or execute lk2nd for this research.</p>
+<p>A source-only eligibility review should first compare Nexus ACC/LDO/L2/CCI/SCM
+requirements and find dedicated, justified handoff memory. Then choose either
+an audited minimal Qualcomm kernel-startup adaptation or a <strong>Nexus-specific
+second-stage handoff with the firmware-patching path excluded</strong>. Only afterward
+budget a test of one additional A53 doing actual work. An A57-cluster test is
+conditional on that success; hotplug, cpufreq and suspend are separate.
+If the route requires unverified privileged firmware modifications, defer it
+rather than consume the boot budget on blind attempts.</p>
+<h3 id="revised-10-20-boot-unknown-clearing-plan">Revised 10-20-boot unknown-clearing plan</h3>
+<p>These are <strong>future custom test boots</strong>, each separately approved and supervised;
+stock recovery is an additional reboot. Source preparation, static checks and
+builds happen <strong>outside</strong> this budget. No tests are authorized by this document.
+Keep the known-good USB/log/recovery path and short windows, with stock battery/
+temperature checks between attempts; no prolonged or unattended operation.</p>
+<p><strong>First ten boots:</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Allocation</th>
+<th>Question / stop criterion</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>2: eMMC</strong></td>
+<td>Does the controller identify/read stable storage with Nexus supplies? Stop at an unresolved, reproducible power/reset/tuning/I/O blocker; no filesystem/partition writes</td>
+</tr>
+<tr>
+<td><strong>2: touch</strong></td>
+<td>Does RMI identity/function discovery work, then real contact/release/coordinates? Stop rather than attempting firmware replacement or guessed shared-rail changes</td>
+</tr>
+<tr>
+<td><strong>4: display</strong></td>
+<td>Stage infrastructure/IOMMU, exact panel-power adaptation, moving pixels, then a fresh init or focused retest. Stop if evidence implicates unverified secure setup or unsafe bias assumptions</td>
+</tr>
+<tr>
+<td><strong>2: reserve</strong></td>
+<td>Reconfirm the most informative failure/fix or the working baseline. Do not spend them on easy unrelated feature badges</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Up to ten additional boots, only if the first phase yields useful evidence:</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Allocation</th>
+<th>Conditional question</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>3: multicore</strong></td>
+<td>Only after source eligibility review: Nexus-specific handoff/startup, one additional A53 executing work, then A57 cluster or one focused failure retest. No automatic qhyp payload or suspend experiment</td>
+</tr>
+<tr>
+<td><strong>3: Wi-Fi</strong></td>
+<td>PCIe0/link and device enumeration, appropriate Nexus firmware startup, then association/traffic or a focused blocker test. Use Nexus wiring/calibration, not OnePlus PCIe1/GPIOs</td>
+</tr>
+<tr>
+<td><strong>2: display/touch integration</strong></td>
+<td>Fresh power/init and actual interaction or targeted timing/reset fixes; no GPU dependency</td>
+</tr>
+<tr>
+<td><strong>2: reserve</strong></td>
+<td>Recovery/control or a fix with a new measurable hypothesis; reassign unused multicore slots if its source review fails</td>
+</tr>
+</tbody>
+</table></div>
+<p>This prioritizes <strong>display/touch/storage/CPU/firmware uncertainty</strong>, not full
+Lumia parity. A reproducible, localized failure is a useful outcome. Two
+attempts at the same unresolved blocker without better evidence should trigger
+a pause and source review. Audio, cameras, nanohub, GPU userspace, full charging
+and suspend are deliberately outside this boot campaign; safe power remains a
+separate prerequisite for long-running use.</p>
 <h2 id="four-different-software-support-stories">Four different software support stories</h2>
 <div class="table-wrap"><table>
 <thead>
