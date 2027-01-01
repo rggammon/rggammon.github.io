@@ -14,8 +14,10 @@
       <a href="README.md">Markdown source</a></nav>
     <article>
 <h1 id="nexus-5x-hardware-and-linux-prospects">Nexus 5X: hardware and Linux prospects</h1>
-<p><strong>Assessed December 30, 2026. Working baseline: Google's final stock Android.
-No LineageOS installation or mainline Linux boot has been attempted on this unit.</strong></p>
+<p><strong>Updated January 1, 2027 (December 31 Pacific). A modern Linux kernel and
+short USB shell have now been demonstrated through temporary RAM boots.
+The phone is back on final stock Android, bootloader unlocked; no custom
+kernel, recovery or root filesystem was flashed.</strong></p>
 <p>This is a dated, evidence-based handoff for a Google/LG <strong>Nexus 5X</strong>, codename
 <strong>bullhead</strong>, model <strong>LGH790</strong>. It is not the Nexus 5 (<code>hammerhead</code>) or Nexus 6P
 (<code>angler</code>). Those devices' images and hardware results are not interchangeable.</p>
@@ -23,11 +25,16 @@ No LineageOS installation or mainline Linux boot has been attempted on this unit
 <a href="../htcevo3d/">HTC EVO 3D</a>, with ARM64, an upstream board DT and an experimental
 mainline-based kernel package. A recently active community fork now provides
 concrete MSM8992 display/PHY, PCIe, GPU and PMI8994 battery-driver work absent
-from the vanilla baseline. <strong>A focused Nexus adaptation is worth investigating;
-it is not a ready-to-install or demonstrated Nexus Linux appliance.</strong> See the
+from the vanilla baseline. <strong>The first bring-up milestone is achieved: one CPU,
+persistent logs and a bidirectional USB shell. A useful powered touch appliance
+still needs substantial board adaptation and validation.</strong> See the
 <a href="#nexus-versus-lumia-950-what-the-community-fork-changes">Lumia comparison</a>.</p>
-<p>This initial report does not install an OS or constitute instructions to flash
-the phone. Raw device records and firmware stay in the owner's private archive.</p>
+<p>The working source is preserved in <strong><a href="https://github.com/rggammon/nexus5x-linux/tree/bullhead-bringup">rggammon/nexus5x-linux</a></strong>,
+branch <strong><code>bullhead-bringup</code></strong>, commit
+<strong><code>3b0c3dbe6e0a1339a80c148b49fde879ea33fe5e</code></strong>.
+<a href="https://github.com/rggammon/nexus5x-linux/blob/3b0c3dbe6e0a1339a80c148b49fde879ea33fe5e/tools/bullhead/README.md">Restart/build instructions</a> accompany the exact kernel changes.
+This is a research checkpoint, not a supported OS release or an instruction to
+flash the phone. Raw device records and firmware stay in the owner's private archive.</p>
 <h2 id="intended-use-and-evidence-labels">Intended use and evidence labels</h2>
 <p>The target is a powered network-connected appliance: an LVGL-like 2D interface
 with touch, Wi-Fi or USB networking, perhaps USB peripherals, and optionally
@@ -44,6 +51,8 @@ fingerprint, cameras, video acceleration and 3D graphics are not prerequisites.<
 <li><strong>Related/experimental:</strong> a wiki, external patch or maintainer reports work;
   not reproduced here.</li>
 <li><strong>Unverified:</strong> an explicit gap, not a declaration of physical impossibility.</li>
+<li><strong>Local native test:</strong> actually observed in the bounded custom-kernel tests
+  below; never inferred from Lumia reports, a successful compile or a logo.</li>
 </ul>
 <p>Stock activity has demonstrated boot, display and USB ADB communication. The
 owner used Google's built-in updater successfully through several releases.
@@ -57,7 +66,13 @@ OTG or suspend endurance test was performed during this inventory.</p>
 <li><a href="#revision-discrepancy-retain-both-observations">Revision discrepancy: retain both observations</a></li>
 </ul>
 </li>
-<li><a href="#three-different-software-support-stories">Three different software support stories</a></li>
+<li><a href="#preserved-bring-up-checkpoint-what-worked-and-what-did-not">Preserved bring-up checkpoint: what worked and what did not</a><ul>
+<li><a href="#measured-progression">Measured progression</a></li>
+<li><a href="#exact-restart-point">Exact restart point</a></li>
+<li><a href="#future-work-and-stop-conditions">Future work and stop conditions</a></li>
+</ul>
+</li>
+<li><a href="#four-different-software-support-stories">Four different software support stories</a></li>
 <li><a href="#what-mainline-actually-contains">What mainline actually contains</a><ul>
 <li><a href="#what-the-experimental-package-adds">What the experimental package adds</a></li>
 </ul>
@@ -133,7 +148,7 @@ OTG or suspend endurance test was performed during this inventory.</p>
 </tr>
 <tr>
 <td>Security state</td>
-<td>Bootloader <strong>locked</strong>; verified-boot property <strong>green</strong>. USB debugging authorization is not bootloader unlocking.</td>
+<td><strong>Unlocked/orange</strong>, after separately authorized unlock and factory reset. The December 30 locked/green inventory is historical.</td>
 </tr>
 <tr>
 <td>Battery</td>
@@ -145,7 +160,7 @@ OTG or suspend endurance test was performed during this inventory.</p>
 </tr>
 <tr>
 <td>Native Linux testing</td>
-<td>None on this unit; no kernel, boot or recovery partition was replaced</td>
+<td>Linux <strong>7.3.0-rc2-bullhead-diag</strong>, one CPU, logs and short USB shell through <code>fastboot boot</code>; stock Android restored after each test; no partitions flashed</td>
 </tr>
 </tbody>
 </table></div>
@@ -158,8 +173,151 @@ The <a href="https://github.com/torvalds/linux/blob/87b69755cfd30f028f8f8822a7f1
 phones. The experimental package now offers both revisions, and its
 <a href="https://gitlab.nura.eco/nura/pmaports/-/commit/a706faf50f7d556631a01c8817ace051c2bfd635">September 2026 change</a> says revision 1.0 will not boot the
 1.01 DTS. Consequently <strong>DT selection is still a test prerequisite</strong>, not
-resolved merely by reading the Android board ID or the marketing model.</p>
-<h2 id="three-different-software-support-stories">Three different software support stories</h2>
+resolved merely by reading the Android board ID or the marketing model.
+Our image includes both diagnostic variants; the recovered runtime model was
+<strong>LG Nexus 5X rev 1.01 (RAM diagnostic)</strong>. This establishes the tested image
+selection, not a universal rule for every Nexus 5X.</p>
+<h2 id="preserved-bring-up-checkpoint-what-worked-and-what-did-not">Preserved bring-up checkpoint: what worked and what did not</h2>
+<p>The <a href="https://github.com/rggammon/nexus5x-linux/tree/bullhead-bringup">kernel fork</a> is a direct fork of <code>giannoccarol/linux</code>, not the
+Lumia Android ROM/device repository. It starts at the exact previously compared
+Lumia pin <strong><code>0d7630265ee36b120c43c294e3f1492869a97c64</code></strong>, then preserves:</p>
+<ul>
+<li><a href="https://github.com/rggammon/nexus5x-linux/commit/fb9342a6093da17a97668cb0e7d0cd37ada99fc1">Kernel/DT corrections</a>:
+  <strong><code>fb9342a6093da17a97668cb0e7d0cd37ada99fc1</code></strong>.</li>
+<li><a href="https://github.com/rggammon/nexus5x-linux/commit/3b0c3dbe6e0a1339a80c148b49fde879ea33fe5e">Portable diagnostic tools and handoff</a>:
+  <strong><code>3b0c3dbe6e0a1339a80c148b49fde879ea33fe5e</code></strong>.</li>
+</ul>
+<p>The tools include the native console-independent PID 1, static BusyBox shell
+configuration, build/packaging/host tests, physical-port capture and local
+stock-DT extraction. Stock firmware/DT binaries, calibration and identifying
+logs are not in the public repository.</p>
+<h3 id="measured-progression">Measured progression</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Diagnostic</th>
+<th>Result on this Nexus</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Stock control</td>
+<td>Original final Google boot image temporarily booted successfully; ordinary installed-stock boot restored afterward</td>
+</tr>
+<tr>
+<td>R1</td>
+<td><strong>Do not boot.</strong> Static review found a missing 11 MiB stock modem-memory tail and first-page protection; retained privately as superseded evidence</td>
+</tr>
+<tr>
+<td>R2</td>
+<td>Modern kernel ran on one CPU and attempted <code>/init</code>; shell init exited/panicked. Automatic panic reboot restored stock; custom log recovered without root</td>
+</tr>
+<tr>
+<td>R3</td>
+<td>Static C PID 1 ran <strong>without a console</strong>, emitted three heartbeats about five seconds apart and requested reboot; no error/panic in the new log</td>
+</tr>
+<tr>
+<td>R4</td>
+<td>OPP/MPM prerequisites, IRQ topology and deferred retries corrected; pinctrl/SPMI/RPM domains bind, GCC exposed missing GDSC support</td>
+</tr>
+<tr>
+<td>R5</td>
+<td>GDSC/GCC/UART/DWC3/serial-gadget drivers bind; <strong>host USB still absent</strong>, showing that driver readiness is not physical enumeration</td>
+</tr>
+<tr>
+<td>R6</td>
+<td>Nexus stock-backed routing, PHY tuning/PLL, resets and clocks supplied; host detected <strong>0525:a4a7</strong> and opened <strong>ttyACM0</strong>. No data/shell claim; capture hot-unplug ENODEV bug subsequently fixed</td>
+</tr>
+<tr>
+<td>R7</td>
+<td><strong>Short bidirectional USB shell passed:</strong> BusyBox ash prompt, one complete read-only kernel/CPU query, child exit status 0, normal stock recovery. Capture completed successfully</td>
+</tr>
+</tbody>
+</table></div>
+<p>The actual R7 response, distinct from command echo:</p>
+<pre><code class="language-text">N5X-USB-QUERY-BEGIN
+7.3.0-rc2-bullhead-diag
+0
+N5X-USB-QUERY-END
+</code></pre>
+<p>The host received <strong>261 serial bytes</strong>. A uniquely new <strong>820-line</strong> kernel
+log, checked against pre-test fingerprints, confirms native PID 1, the single
+USB-shell child, clean exit and reboot. Prior logs were not mistaken for new
+success even though the kernel version stayed the same.</p>
+<h3 id="exact-restart-point">Exact restart point</h3>
+<p>The hardware-tested R7 image was <strong>2,871,296 bytes</strong>, SHA-256
+<strong><code>6a651cdb50ac620175d9baec988d8d082220edc45923f32709b9385597592b2b</code></strong>.
+The committed portable recipe reproduced these exact bytes with the recorded
+toolchain and local private stock validation inputs; <strong>26 included host tests
+passed</strong>. The earlier experimental harness had additional log-selection tests
+that remain in the private archive. No double clean kernel rebuild or broad
+upstream regression suite is claimed.</p>
+<p>The image intentionally omits eMMC/network/display/audio, CPU scaling/idle,
+system suspend and charger/gauge drivers. Its root USB shell is unauthenticated
+and only suitable for the trusted attached development host. Proc/sysfs are
+mounted read-only; arbitrary root-shell commands are still not harmless.</p>
+<p>Native PID 1 requests reboot when the child exits or after a <strong>90-second
+monotonic window</strong>, without blocking on a stuck child. This is <strong>not a hardware
+watchdog or guaranteed recovery</strong>. Only the short, clean-exit path was measured
+on the phone; timeout/error paths were host-tested with mocked syscalls.
+All owned ADB/capture helpers were stopped after each test.</p>
+<p>To resume, use the pinned <a href="https://github.com/rggammon/nexus5x-linux/blob/3b0c3dbe6e0a1339a80c148b49fde879ea33fe5e/tools/bullhead/README.md">tools documentation</a>. Prepare the
+owner's original stock boot image locally for validation, install the recorded
+ARM64 build tools, obtain the official pinned GPL BusyBox source, and rebuild
+outside the checksum-tracked archive. A different toolchain may fail the tested
+binary identity check; a new binary needs its own validation and approved test.
+First repeat the bounded USB-shell/stock-recovery control. Do not flash storage
+or copy Lumia ROMs, firmware, battery policy or calibration.</p>
+<h3 id="future-work-and-stop-conditions">Future work and stop conditions</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Priority</th>
+<th>Work and proof needed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Reliable diagnostics</td>
+<td>Repeat short boots; inspect remaining RPM interconnect <strong>-6</strong> votes and disabled suppliers. Test longer USB transfers/replug only as separately bounded experiments</td>
+</tr>
+<tr>
+<td>Power before prolonged use</td>
+<td>Audit driver probe writes; establish Nexus temperature readings and BL-T19 ID/profile, FUSB301 source/current detection and SMB1358 ownership. Validate conservative primary charging, missing/stale-data inhibition, termination/fault/unplug and low-battery shutdown</td>
+</tr>
+<tr>
+<td>Storage</td>
+<td>Enable Nexus eMMC initially read-only; establish capacity and stable reads before any layout/filesystem changes</td>
+</tr>
+<tr>
+<td>Display and touch</td>
+<td>Translate JD35695B commands/reset/TE, DW8768 bias and WLED sequence; prove changing CPU-rendered DRM pixels and correct RMI4 coordinates. GPU is not a prerequisite</td>
+</tr>
+<tr>
+<td>Wi-Fi</td>
+<td>PCIe0/QCA6174 enable/reset/power, correct device firmware/board data; prove association, traffic and reconnect, not just probe</td>
+</tr>
+<tr>
+<td>Audio</td>
+<td>Nexus ADSP memory/firmware, WCD9330 and microphone/speaker routes/calibration; prove real capture/playback</td>
+</tr>
+<tr>
+<td>CPU efficiency and optional features</td>
+<td>Qualcomm vendor secondary-CPU startup rather than Lumia PSCI; then cpufreq/idle/suspend. GPU/Mesa, nanohub, cameras and telephony are distinct unverified projects</td>
+</tr>
+</tbody>
+</table></div>
+<p>For battery/charging/thermal support, a rough planning allowance is <strong>six
+milestone builds, perhaps 8-15 image revisions including debugging</strong>, plus
+tests that reuse an image. This is not a measured estimate or promise. Full
+multicore/suspend efficiency is less predictable. The Lumia charger currently
+falls back to reduced charging when temperature reads fail; our initial Nexus
+policy should inhibit charging when identity/temperature cannot be established,
+not assume that fallback is safe.</p>
+<p>No hours-long or unattended custom-Linux operation is justified yet. Do not
+deliberately overheat, freeze or deeply discharge the old battery to test
+software fault logic; use mocks and appropriate controlled validation.</p>
+<h2 id="four-different-software-support-stories">Four different software support stories</h2>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -186,8 +344,8 @@ resolved merely by reading the Android board ID or the marketing model.</p>
 </tr>
 <tr>
 <td>Same-SoC community fork</td>
-<td>Lumia 950/OnePlus 2 work with concrete additional drivers; the pinned Lumia kernel is <strong>7.3-rc2-based</strong></td>
-<td>Out-of-tree, very recent and not tested on this Nexus. Android 17/Lumia release titles are not proof of Nexus support or a stable upstream 7.3 kernel.</td>
+<td>Lumia 950/OnePlus 2 work plus our pinned <strong>7.3-rc2-based</strong> Nexus branch</td>
+<td>Local bounded one-core/log/USB-shell milestone achieved; no full Nexus UI/network/power port. Android 17/Lumia release titles are not proof of complete Nexus support or stable upstream 7.3.</td>
 </tr>
 </tbody>
 </table></div>
@@ -281,7 +439,7 @@ it adds shared SoC infrastructure and Lumia-specific board work.</p>
 <tr>
 <td>Observation</td>
 <td>Fork <code>mmo_defconfig</code> enables <strong>PSTORE_RAM, PSTORE_CONSOLE, PSTORE_PMSG and built-in USB configfs/ACM</strong></td>
-<td>Better starting config than the inspected 6.16 package, but Lumia ramoops is at a different address/layout. The Nexus stock log reader still needs an end-to-end custom-kernel test. Built-in USB functions do not prove enumeration.</td>
+<td>Our Nexus-specific RAM layout now produced custom logs recovered in stock without root. R7 also demonstrated USB data, but built-in functions alone had not been enough.</td>
 </tr>
 <tr>
 <td>Display controller</td>
@@ -349,7 +507,7 @@ variant and same-PMIC charger/gauge. Work shifts toward <strong>auditing and ada
 an existing stack</strong>, adding Nexus board/module support and testing it. That is
 still substantial work, especially for safe power and boot observation; no
 time-to-success estimate or ready-made image is justified.</p>
-<p>The next gates, if separately authorized as an implementation project:</p>
+<p>The original implementation gates were:</p>
 <ol>
 <li>Select/audit a known community source baseline; reconcile the Nexus DT and
    stock boot chain. Preserve its reservations and leave unrelated remote
@@ -368,10 +526,12 @@ time-to-success estimate or ready-made image is justified.</p>
 <li>Only then add GPU, audio, sensors or camera functionality needed by the use
    case. Different firmware and board policy remain relevant even on the same SoC.</li>
 </ol>
-<p>No whole-kernel build, patch application, custom image, firmware modification
-or phone operation was performed for this comparison. Code presence and
-maintainer claims are not a build test, review of driver safety, upstream merge
-or successful Nexus hardware test.</p>
+<p>No phone operation was performed for the original source-only comparison.
+The later <a href="#preserved-bring-up-checkpoint-what-worked-and-what-did-not">preserved checkpoint</a>
+records builds, separately approved temporary boots and actual Nexus evidence.
+Only its bounded boot/log/USB milestone is achieved; the remaining gates above
+still require implementation. Source presence and Lumia claims are not a
+review of driver safety, upstream merge or complete Nexus hardware support.</p>
 <h2 id="hardware-and-support-matrix">Hardware and support matrix</h2>
 <p>The vendor references below use the pinned Android-derived kernel commit
 <code>65a266ae3d341b04bcf70250c7fa1f28cf687425</code> (Lineage 15.1 branch snapshot,
@@ -405,8 +565,8 @@ explicitly marked as fork work; the comparison above provides the details.</p>
 </tr>
 <tr>
 <td><strong>USB data controller</strong></td>
-<td>Vendor DWC3/PHY integration; stock ADB and normal bootloader USB observed</td>
-<td>Shared upstream DWC3 node exists; community fork adds more complete SoC/PHY integration. Nexus supplies, role detection and sustained transfers remain untested.</td>
+<td>Vendor DWC3/PHY integration; stock ADB and bootloader USB; R7 short native USB shell</td>
+<td>Nexus PHY/routing/reset/clocks now adapted; real 0525:a4a7/CDC-ACM and one bidirectional query verified. Long sessions, replug, throughput, power/role changes and suspend remain untested.</td>
 </tr>
 <tr>
 <td><strong>USB-C connector / CC</strong></td>
@@ -634,8 +794,9 @@ The current project wiki/package links redirect from postmarketOS URLs to
 Nura-hosted infrastructure; follow the actual code and dated claims rather
 than assuming a project's branding or category implies support.</p>
 <h2 id="minimal-linux-boot-and-observation">Minimal Linux boot and observation</h2>
-<p>No mainline image has been built or booted in this investigation. The desired
-first result is <strong>a verifiable initramfs boot</strong>, not a desktop installation.</p>
+<p>The <a href="#preserved-bring-up-checkpoint-what-worked-and-what-did-not">checkpoint above</a>
+achieved a verifiable one-core initramfs boot and short USB shell, not a desktop
+installation. Preserve the same discipline for future experiments:</p>
 <ol>
 <li>Resolve the revision/DT and bootloader handoff; preserve memory reservations.</li>
 <li>Package an ARM64 kernel, the intended DTB and a tiny initramfs in an
@@ -654,14 +815,14 @@ first result is <strong>a verifiable initramfs boot</strong>, not a desktop inst
   <code>rev_1.0</code>, and the phone returned to normal Android.</li>
 <li>Pstore/debugfs were mounted, but stock Android blocked direct ADB-shell
   reads. A compiled filesystem and a mounted directory are not readable logs.</li>
-<li>Android's <code>dumpsys dropbox --print SYSTEM_LAST_KMSG</code> returned <strong>two existing
-  kernel-log records without root</strong>. That is a useful stock post-mortem reader.</li>
-<li><strong>Not proved:</strong> that a custom kernel writes compatible records, that they
-  survive the return boot, or that Android imports them. Their presence does
-  not establish a cross-kernel observation pipeline.</li>
+<li>Android's <code>dumpsys dropbox --print SYSTEM_LAST_KMSG</code> initially returned two
+  existing records without root. It later recovered uniquely identified
+  custom-kernel logs after R2-R7: <strong>the cross-kernel observation path is now
+  locally demonstrated</strong> for these images and stock firmware.</li>
 <li>The packaged kernel's RAM/console pstore options are disabled. They would
   need suitable configuration and matching reserved-memory layout before relying
-  on this method; no panic was induced to test it.</li>
+  on this method. Our separate diagnostic uses the RAM backend and matching
+  Nexus layout; R2's unplanned init panic/recovery supplied actual evidence.</li>
 <li>The phone has a vendor earjack-debugger path and a documented
   <a href="https://android.googlesource.com/device/google/debugcable/">Nexus serial-cable design</a>. A suitable electrically compatible
   cable is separate hardware, <strong>not an ordinary headphone cable or evidence
@@ -683,7 +844,7 @@ or root installation was left behind.</p>
 <tbody>
 <tr>
 <td>Preserve a working stock baseline and inspect hardware</td>
-<td><strong>Achieved.</strong> Final firmware, locked/green boot and scoped inventory confirmed; raw records/OTA privately preserved.</td>
+<td><strong>Achieved.</strong> Final firmware and inventory preserved; separately approved unlock/reset, temporary tests and return to stock unlocked/orange verified.</td>
 </tr>
 <tr>
 <td>Android thin client / networked UI</td>
@@ -695,7 +856,7 @@ or root installation was left behind.</p>
 </tr>
 <tr>
 <td>Minimal native Linux kernel/initramfs experiment</td>
-<td><strong>Worth a bounded investigation now.</strong> Community config/code improves the starting point; Nexus DT selection, boot handoff and observation still gate it.</td>
+<td><strong>Achieved at bounded scope.</strong> One CPU, native init, persistent logs and short USB shell verified; exact source/image/build checkpoint preserved.</td>
 </tr>
 <tr>
 <td>Mainline-based 2D UI + touch</td>
@@ -803,6 +964,7 @@ snapshots used here. Raw logs, unique serials/MACs, calibration, account data,
 biometrics and firmware binaries are <strong>not published</strong>.</p>
 <p>Key starting points:</p>
 <ul>
+<li><a href="https://github.com/rggammon/nexus5x-linux/tree/bullhead-bringup">Preserved Nexus kernel branch</a> and <a href="https://github.com/rggammon/nexus5x-linux/blob/3b0c3dbe6e0a1339a80c148b49fde879ea33fe5e/tools/bullhead/README.md">pinned build/test/restart instructions</a>.</li>
 <li><a href="https://github.com/torvalds/linux/blob/87b69755cfd30f028f8f8822a7f1ea88036f7d88/arch/arm64/boot/dts/qcom/msm8992-lg-bullhead.dtsi">Linux board DT</a>, <a href="https://github.com/torvalds/linux/blob/87b69755cfd30f028f8f8822a7f1ea88036f7d88/arch/arm64/boot/dts/qcom/msm8992-lg-bullhead-rev-10.dts">revision 1.0</a>,
   <a href="https://github.com/torvalds/linux/blob/87b69755cfd30f028f8f8822a7f1ea88036f7d88/arch/arm64/boot/dts/qcom/msm8992-lg-bullhead-rev-101.dts">revision 1.01</a>, <a href="https://github.com/torvalds/linux/blob/87b69755cfd30f028f8f8822a7f1ea88036f7d88/arch/arm64/boot/dts/qcom/msm8992.dtsi">MSM8992</a>, <a href="https://github.com/torvalds/linux/blob/87b69755cfd30f028f8f8822a7f1ea88036f7d88/arch/arm64/boot/dts/qcom/msm8994.dtsi">shared MSM8994</a>.</li>
 <li><a href="https://github.com/LineageOS/android_kernel_lge_bullhead/blob/65a266ae3d341b04bcf70250c7fa1f28cf687425/arch/arm64/boot/dts/lge/msm8992-bullhead.dtsi">Vendor board</a>, <a href="https://github.com/LineageOS/android_kernel_lge_bullhead/blob/65a266ae3d341b04bcf70250c7fa1f28cf687425/arch/arm64/boot/dts/lge/msm8992-bullhead-panel.dtsi">display</a>,
