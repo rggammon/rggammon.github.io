@@ -129,6 +129,9 @@ logs are not in the public repository.
 | R10 | Combined kernel/USB/control/recovery worked; host tty permissions and a 2151-byte command versus ash's 1024-byte line limit prevented staged subsystem tests |
 | R11 | Packaged RAM script loaded both driver stacks. eMMC enumerated; Synaptics PLG551 F01/F12 bound and an input device registered. Explicit queries failed on one-hop MMC and `rmi` versus `rmi4` sysfs assumptions; stock recovered at the 90-second window |
 | R12 | **Both explicit queries passed:** protected direct eMMC reads and complete physical-controller RMI identity/functions. Shell exit **0 at 8.513 seconds**, normal stock recovery and uniquely new log; no panic, flash or eMMC data write |
+| R13 | **Native gauge telemetry passed:** 4,362,614 uV, +178,374 uA, 25.0 C, 99%, unknown battery model. PCIe stopped at AUX readiness; generic PMIC drive-strength also failed. Stock recovered without panic |
+| R14 | Gauge repeated (4,362,920 uV, +169,829 uA, 25.2 C, 100%). Correct PMIC property removed its error, but 500 us AUX readiness still failed. Later GCC samples showed the branch/root ON. No endpoint or radio firmware reached; normal stock recovery |
+| R15 | Gauge passed; TSENS observed **29 C**, calibration mode **3** (not independently calibrated). **No DRM card:** NULL component-list Oops before buffer allocation. Supervisor requested reboot at 15.843 s but shutdown did not complete; owner Power recovery and expected stock state verified. Do not repeat unchanged |
 
 The actual R7 response, distinct from command echo:
 
@@ -144,9 +147,69 @@ log, checked against pre-test fingerprints, confirms native PID 1, the single
 USB-shell child, clean exit and reboot. Prior logs were not mistaken for new
 success even though the kernel version stayed the same.
 
+### Peripheral blocker checkpoint: gauge, Wi-Fi, display and audio
+
+R13/R14 cleared **native PMI8994 telemetry**, not battery management. Voltage,
+charging-positive current, temperature and SOC were readable twice. Model
+`unknown` is expected without battery-ID/profile selection; no battery profile,
+design capacity or charger policy was supplied. Mandatory gauge memory-interface
+and sensing-control writes still occur, so this is not an entirely read-only
+PMIC experiment. Health/status, calibration, charging and endurance remain unverified.
+
+**Wi-Fi's first blocker is PCIe AUX readiness, before radio power or firmware.**
+The correct PMIC-specific `qcom,drive-strength` removed the pin error; its
+1.8 V S4 source was retained. Extending only the matching AUX check to the vendor's
+500 us budget did not fix readiness. Later samples showed enabled AUX CBCR
+`0x1ad4=0x1`, root CMD `0x1b00=0`, CFG `0x1b04=0x2001` and valid M/N/D values.
+This narrows timing/validation investigation; it does not demonstrate dead Wi-Fi
+hardware or justify bypassing halt checks. Stop blind retries and move to
+display/audio. Locally readable stock Wi-Fi files are not native ath10k
+containers: renaming one to `firmware-6.bin` does not establish API compatibility
+or correct owner-specific board/calibration data. No association test was reached.
+
+**Display's first measured blocker is software, not panel hardware.** R15
+loaded the display modules, but with all interfaces/GPU disabled,
+`msm_drv_probe` passed a NULL match list to `component_master_add_with_match`,
+which dereferenced it and Oopsed. No primary DRM card or buffer was created.
+This needs a genuine standalone binding/cleanup path or supported interface,
+not a fake panel/component or a success-shaped fallback. The supervisor
+requested reboot at **15.843 s**, but shutdown did not finish; owner Power
+recovery was required, then stock Android/kernel/unlocked state and a uniquely
+new log were verified. Do not repeat R15 unchanged. The shutdown blocker remains
+separate; the Oops is not by itself proof of its cause.
+
+The headless gate remains a bounded precursor to **actual panel output**, not
+the final goal: bind MDSS/MDP5/IOMMU and verify a 1080x1920x32 DRM dumb-buffer
+allocation/map/CPU pattern, then port exact Nexus panel power/init and demonstrate
+changing pixels. DSI/panel/bias/backlight and PCIe were disabled in R15. A successful buffer
+test must explicitly say `output_tested=0`: no scanout or pixels claim.
+The fork's built-in-only IOMMU references MMCC helpers, so MMCC must also be
+built in. Clock/IOMMU setup may occur before USB/gauge checks; the DRM query
+remains staged, with no halt bypass or fake successful provider.
+Exact vendor panel wiring is reset **GPIO78**, TE10, L22 **3.1 V**, L25 **1.8 V**,
+DW8768 **+/-5.5 V** and WLED strings 0/1 at **15 mA**. OnePlus initialization
+and a retained bootloader splash are not substitutes for fresh Nexus pixels.
+
+**Audio's memory/firmware gate is now concrete:** matching stock ADSP files
+are locally readable. The MDT's loadable segments are relocatable and span
+**20 MiB**, preferred address range `0x0c800000-0x0dc00000`. The inherited
+`0xc9400000` carveout is outside this Nexus's observed `0-0x7fffffff` RAM.
+Choose and validate a fresh, nonconflicting reservation and all relocated
+segment bounds before any firmware/PAS attempt; preserve all stock modem
+reservations. No DSP firmware execution, SLIMbus/codec binding or sound was tested.
+
+Additional safety unknowns remain **SoC thermal calibration** and **USB-C
+source/current detection**. R15 adds one monitor-only TSENS zone without trips
+or cooling actions, read-only QFPROM and no raw NVMEM sysfs. Its temperature
+observation must remain labelled calibration-not-verified, not thermal policy.
+R15 observed **29 C**, with normalized calibration mode **3**; neither
+independent temperature calibration nor thermal/charging policy was validated.
+Keep single-core operation and the unchanged 90-second supervisor boundary;
+every changed image still requires its own owner approval and physical recovery readiness.
+
 ### Exact restart point
 
-The latest hardware-tested **R12** image is **3,522,560 bytes**, SHA-256
+The latest successful combined eMMC/touch checkpoint, **R12**, is **3,522,560 bytes**, SHA-256
 **`b3648b6efd26bdb5cb747406b1c011c1d38af6ab4ef6ea6eae19dac40bc74630`**.
 Its portable tools have **37 passing host tests** and repeatable packaging.
 It keeps the R7 supervisor and explicitly loads MMC first, then QUP/RMI from a
@@ -372,8 +435,8 @@ Keep the known-good USB/log/recovery path and short windows, with stock battery/
 temperature checks between attempts; no prolonged or unattended operation.
 
 The owner initially selected eMMC, multicore and display investigations,
-sharing already-qualified secondary tests where safe. **Four campaign boots
-have been used: R8, R10, R11 and R12.** R9 was built but never booted. Basic
+sharing already-qualified secondary tests where safe. **Seven campaign boots
+have been used: R8, R10, R11, R12, R13, R14 and R15.** R9 was built but never booted. Basic
 eMMC reads and touch-controller/function discovery are now measured; two
 attempts exposed tooling assumptions rather than phone hardware blockers.
 

@@ -74,6 +74,7 @@ OTG or suspend endurance test was performed during this inventory.</p>
 </li>
 <li><a href="#preserved-bring-up-checkpoint-what-worked-and-what-did-not">Preserved bring-up checkpoint: what worked and what did not</a><ul>
 <li><a href="#measured-progression">Measured progression</a></li>
+<li><a href="#peripheral-blocker-checkpoint-gauge-wi-fi-display-and-audio">Peripheral blocker checkpoint: gauge, Wi-Fi, display and audio</a></li>
 <li><a href="#exact-restart-point">Exact restart point</a></li>
 <li><a href="#future-work-and-stop-conditions">Future work and stop conditions</a></li>
 </ul>
@@ -273,6 +274,18 @@ logs are not in the public repository.</p>
 <td>R12</td>
 <td><strong>Both explicit queries passed:</strong> protected direct eMMC reads and complete physical-controller RMI identity/functions. Shell exit <strong>0 at 8.513 seconds</strong>, normal stock recovery and uniquely new log; no panic, flash or eMMC data write</td>
 </tr>
+<tr>
+<td>R13</td>
+<td><strong>Native gauge telemetry passed:</strong> 4,362,614 uV, +178,374 uA, 25.0 C, 99%, unknown battery model. PCIe stopped at AUX readiness; generic PMIC drive-strength also failed. Stock recovered without panic</td>
+</tr>
+<tr>
+<td>R14</td>
+<td>Gauge repeated (4,362,920 uV, +169,829 uA, 25.2 C, 100%). Correct PMIC property removed its error, but 500 us AUX readiness still failed. Later GCC samples showed the branch/root ON. No endpoint or radio firmware reached; normal stock recovery</td>
+</tr>
+<tr>
+<td>R15</td>
+<td>Gauge passed; TSENS observed <strong>29 C</strong>, calibration mode <strong>3</strong> (not independently calibrated). <strong>No DRM card:</strong> NULL component-list Oops before buffer allocation. Supervisor requested reboot at 15.843 s but shutdown did not complete; owner Power recovery and expected stock state verified. Do not repeat unchanged</td>
+</tr>
 </tbody>
 </table></div>
 <p>The actual R7 response, distinct from command echo:</p>
@@ -285,8 +298,61 @@ N5X-USB-QUERY-END
 log, checked against pre-test fingerprints, confirms native PID 1, the single
 USB-shell child, clean exit and reboot. Prior logs were not mistaken for new
 success even though the kernel version stayed the same.</p>
+<h3 id="peripheral-blocker-checkpoint-gauge-wi-fi-display-and-audio">Peripheral blocker checkpoint: gauge, Wi-Fi, display and audio</h3>
+<p>R13/R14 cleared <strong>native PMI8994 telemetry</strong>, not battery management. Voltage,
+charging-positive current, temperature and SOC were readable twice. Model
+<code>unknown</code> is expected without battery-ID/profile selection; no battery profile,
+design capacity or charger policy was supplied. Mandatory gauge memory-interface
+and sensing-control writes still occur, so this is not an entirely read-only
+PMIC experiment. Health/status, calibration, charging and endurance remain unverified.</p>
+<p><strong>Wi-Fi's first blocker is PCIe AUX readiness, before radio power or firmware.</strong>
+The correct PMIC-specific <code>qcom,drive-strength</code> removed the pin error; its
+1.8 V S4 source was retained. Extending only the matching AUX check to the vendor's
+500 us budget did not fix readiness. Later samples showed enabled AUX CBCR
+<code>0x1ad4=0x1</code>, root CMD <code>0x1b00=0</code>, CFG <code>0x1b04=0x2001</code> and valid M/N/D values.
+This narrows timing/validation investigation; it does not demonstrate dead Wi-Fi
+hardware or justify bypassing halt checks. Stop blind retries and move to
+display/audio. Locally readable stock Wi-Fi files are not native ath10k
+containers: renaming one to <code>firmware-6.bin</code> does not establish API compatibility
+or correct owner-specific board/calibration data. No association test was reached.</p>
+<p><strong>Display's first measured blocker is software, not panel hardware.</strong> R15
+loaded the display modules, but with all interfaces/GPU disabled,
+<code>msm_drv_probe</code> passed a NULL match list to <code>component_master_add_with_match</code>,
+which dereferenced it and Oopsed. No primary DRM card or buffer was created.
+This needs a genuine standalone binding/cleanup path or supported interface,
+not a fake panel/component or a success-shaped fallback. The supervisor
+requested reboot at <strong>15.843 s</strong>, but shutdown did not finish; owner Power
+recovery was required, then stock Android/kernel/unlocked state and a uniquely
+new log were verified. Do not repeat R15 unchanged. The shutdown blocker remains
+separate; the Oops is not by itself proof of its cause.</p>
+<p>The headless gate remains a bounded precursor to <strong>actual panel output</strong>, not
+the final goal: bind MDSS/MDP5/IOMMU and verify a 1080x1920x32 DRM dumb-buffer
+allocation/map/CPU pattern, then port exact Nexus panel power/init and demonstrate
+changing pixels. DSI/panel/bias/backlight and PCIe were disabled in R15. A successful buffer
+test must explicitly say <code>output_tested=0</code>: no scanout or pixels claim.
+The fork's built-in-only IOMMU references MMCC helpers, so MMCC must also be
+built in. Clock/IOMMU setup may occur before USB/gauge checks; the DRM query
+remains staged, with no halt bypass or fake successful provider.
+Exact vendor panel wiring is reset <strong>GPIO78</strong>, TE10, L22 <strong>3.1 V</strong>, L25 <strong>1.8 V</strong>,
+DW8768 <strong>+/-5.5 V</strong> and WLED strings 0/1 at <strong>15 mA</strong>. OnePlus initialization
+and a retained bootloader splash are not substitutes for fresh Nexus pixels.</p>
+<p><strong>Audio's memory/firmware gate is now concrete:</strong> matching stock ADSP files
+are locally readable. The MDT's loadable segments are relocatable and span
+<strong>20 MiB</strong>, preferred address range <code>0x0c800000-0x0dc00000</code>. The inherited
+<code>0xc9400000</code> carveout is outside this Nexus's observed <code>0-0x7fffffff</code> RAM.
+Choose and validate a fresh, nonconflicting reservation and all relocated
+segment bounds before any firmware/PAS attempt; preserve all stock modem
+reservations. No DSP firmware execution, SLIMbus/codec binding or sound was tested.</p>
+<p>Additional safety unknowns remain <strong>SoC thermal calibration</strong> and <strong>USB-C
+source/current detection</strong>. R15 adds one monitor-only TSENS zone without trips
+or cooling actions, read-only QFPROM and no raw NVMEM sysfs. Its temperature
+observation must remain labelled calibration-not-verified, not thermal policy.
+R15 observed <strong>29 C</strong>, with normalized calibration mode <strong>3</strong>; neither
+independent temperature calibration nor thermal/charging policy was validated.
+Keep single-core operation and the unchanged 90-second supervisor boundary;
+every changed image still requires its own owner approval and physical recovery readiness.</p>
 <h3 id="exact-restart-point">Exact restart point</h3>
-<p>The latest hardware-tested <strong>R12</strong> image is <strong>3,522,560 bytes</strong>, SHA-256
+<p>The latest successful combined eMMC/touch checkpoint, <strong>R12</strong>, is <strong>3,522,560 bytes</strong>, SHA-256
 <strong><code>b3648b6efd26bdb5cb747406b1c011c1d38af6ab4ef6ea6eae19dac40bc74630</code></strong>.
 Its portable tools have <strong>37 passing host tests</strong> and repeatable packaging.
 It keeps the R7 supervisor and explicitly loads MMC first, then QUP/RMI from a
@@ -564,8 +630,8 @@ builds happen <strong>outside</strong> this budget. No tests are authorized by t
 Keep the known-good USB/log/recovery path and short windows, with stock battery/
 temperature checks between attempts; no prolonged or unattended operation.</p>
 <p>The owner initially selected eMMC, multicore and display investigations,
-sharing already-qualified secondary tests where safe. <strong>Four campaign boots
-have been used: R8, R10, R11 and R12.</strong> R9 was built but never booted. Basic
+sharing already-qualified secondary tests where safe. <strong>Seven campaign boots
+have been used: R8, R10, R11, R12, R13, R14 and R15.</strong> R9 was built but never booted. Basic
 eMMC reads and touch-controller/function discovery are now measured; two
 attempts exposed tooling assumptions rather than phone hardware blockers.</p>
 <p><strong>Revised focus: single-core display/touch and other hardware topics.</strong> The
