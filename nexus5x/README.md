@@ -132,6 +132,8 @@ logs are not in the public repository.
 | R13 | **Native gauge telemetry passed:** 4,362,614 uV, +178,374 uA, 25.0 C, 99%, unknown battery model. PCIe stopped at AUX readiness; generic PMIC drive-strength also failed. Stock recovered without panic |
 | R14 | Gauge repeated (4,362,920 uV, +169,829 uA, 25.2 C, 100%). Correct PMIC property removed its error, but 500 us AUX readiness still failed. Later GCC samples showed the branch/root ON. No endpoint or radio firmware reached; normal stock recovery |
 | R15 | Gauge passed; TSENS observed **29 C**, calibration mode **3** (not independently calibrated). **No DRM card:** NULL component-list Oops before buffer allocation. Supervisor requested reboot at 15.843 s but shutdown did not complete; owner Power recovery and expected stock state verified. Do not repeat unchanged |
+| R16 | **Headless stepping stone passed:** real MDP5 v1.10/MSM DRM bound; 1080x1920x32 buffer, pitch4352, 8,355,840 bytes, CPU-pattern verification. Gauge + monitor-only 30 C observation passed. Shell exit0 at10.500 s; automatic stock recovery, no Oops/panic. No pixels/scanout tested |
+| R17 | **5 ms AUX timing retry remained negative:** -EBUSY before endpoint or radio power/firmware. Later AUX CBCR/root samples again ON; not final-poll state. Gauge and automatic stock recovery passed; no Oops/panic |
 
 The actual R7 response, distinct from command echo:
 
@@ -167,7 +169,17 @@ display/audio. Locally readable stock Wi-Fi files are not native ath10k
 containers: renaming one to `firmware-6.bin` does not establish API compatibility
 or correct owner-specific board/calibration data. No association test was reached.
 
-**Display's first measured blocker is software, not panel hardware.** R15
+R17 tested a separately approved **5,000 us AUX enable polling budget**, with
+all status checks mandatory, display disabled and no radio firmware. It still
+failed with **-EBUSY** before endpoint discovery or WLAN power callback; gauge
+and automatic stock recovery passed without Oops/panic. Later sequential
+register logging again showed CBCR0x1 and rootCMD0, but these are **not final-poll
+values**. Do not increase atomic busy-waits blindly: next capture raw final-poll
+and immediate register state together before printk alters timing, and inspect
+check/status semantics. This negative result narrows the simple timing hypothesis;
+it neither rules out all timing/ordering issues nor establishes broken hardware.
+
+**Display's first measured blocker was software and is now cleared.** R15
 loaded the display modules, but with all interfaces/GPU disabled,
 `msm_drv_probe` passed a NULL match list to `component_master_add_with_match`,
 which dereferenced it and Oopsed. No primary DRM card or buffer was created.
@@ -178,10 +190,16 @@ recovery was required, then stock Android/kernel/unlocked state and a uniquely
 new log were verified. Do not repeat R15 unchanged. The shutdown blocker remains
 separate; the Oops is not by itself proof of its cause.
 
-The headless gate remains a bounded precursor to **actual panel output**, not
-the final goal: bind MDSS/MDP5/IOMMU and verify a 1080x1920x32 DRM dumb-buffer
-allocation/map/CPU pattern, then port exact Nexus panel power/init and demonstrate
-changing pixels. DSI/panel/bias/backlight and PCIe were disabled in R15. A successful buffer
+R16 implemented genuine standalone DRM/KMS binding when the component list is
+empty, skipping only aggregate bind/unbind and pairing removal correctly.
+Component-backed MDP4/MDP5/DPU boards retain aggregate handling. The actual
+kernel bound **MDP5 v1.10**, created a primary DRM card, allocated/mapped a
+**1080x1920x32** buffer (**pitch4352**, **8,355,840 bytes**) and verified its CPU
+pattern. Gauge and monitor-only **30 C** TSENS observations passed. Shell
+exit0 at **10.500 s** was followed by verified automatic stock recovery without
+Oops/panic. This clears the bounded headless precursor to **actual panel output**:
+next port exact Nexus panel power/init and demonstrate changing pixels.
+DSI/panel/bias/backlight and PCIe were disabled in R15/R16. A successful buffer
 test must explicitly say `output_tested=0`: no scanout or pixels claim.
 The fork's built-in-only IOMMU references MMCC helpers, so MMCC must also be
 built in. Clock/IOMMU setup may occur before USB/gauge checks; the DRM query
@@ -204,6 +222,7 @@ or cooling actions, read-only QFPROM and no raw NVMEM sysfs. Its temperature
 observation must remain labelled calibration-not-verified, not thermal policy.
 R15 observed **29 C**, with normalized calibration mode **3**; neither
 independent temperature calibration nor thermal/charging policy was validated.
+R16 repeated a **30 C** observation with the same limits.
 Keep single-core operation and the unchanged 90-second supervisor boundary;
 every changed image still requires its own owner approval and physical recovery readiness.
 
@@ -435,8 +454,8 @@ Keep the known-good USB/log/recovery path and short windows, with stock battery/
 temperature checks between attempts; no prolonged or unattended operation.
 
 The owner initially selected eMMC, multicore and display investigations,
-sharing already-qualified secondary tests where safe. **Seven campaign boots
-have been used: R8, R10, R11, R12, R13, R14 and R15.** R9 was built but never booted. Basic
+sharing already-qualified secondary tests where safe. **Nine campaign boots
+have been used: R8, R10, R11, R12, R13, R14, R15, R16 and R17.** R9 was built but never booted. Basic
 eMMC reads and touch-controller/function discovery are now measured; two
 attempts exposed tooling assumptions rather than phone hardware blockers.
 
